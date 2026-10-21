@@ -115,30 +115,21 @@ export default function AccountMenu() {
   return (
     <div ref={box} style={{ position: 'relative' }}>
       <button ref={trigger} type="button" onClick={() => { setOpen((o) => !o); void checkStaff(); }}
-        aria-expanded={open} aria-haspopup="menu"
-        style={{
-          display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-2)',
-          background: 'transparent', border: '1px solid var(--c-border)',
-          borderRadius: 999, padding: '4px 10px 4px 4px', cursor: 'pointer',
-          color: 'var(--c-ink)', minHeight: 36,
-        }}>
-        <span aria-hidden="true" style={{
-          width: 26, height: 26, borderRadius: 999, background: 'var(--c-surface-2)',
-          display: 'grid', placeItems: 'center', fontSize: '0.7rem', color: 'var(--c-ink-soft)',
-        }}>{initials}</span>
+        aria-expanded={open} aria-haspopup="menu" className="tool-btn tool-btn--account">
+        <span aria-hidden="true" className="tool-avatar">{initials}</span>
         {/* The handle is generated, never typed, so it must not be machine
             translated into a phrase — same reason the wordmark carries this. */}
-        <span translate="no" className="notranslate" style={{ fontSize: 'var(--fs-100)' }}>
+        <span translate="no" className="notranslate tool-label">
           {handle ?? 'Account'}
         </span>
-        <span aria-hidden="true" style={{ color: 'var(--c-ink-faint)' }}>▾</span>
+        <span aria-hidden="true" className="tool-label" style={{ color: 'var(--c-ink-faint)' }}>▾</span>
       </button>
 
       {open && (
         <div ref={menu} role="menu" style={{
           position: 'absolute', insetInlineEnd: 0, top: 'calc(100% + 6px)', zIndex: 60,
           background: 'var(--c-surface)', border: '1px solid var(--c-border)',
-          borderRadius: 'var(--r-m)', boxShadow: '0 10px 30px rgb(0 0 0 / 0.12)',
+          borderRadius: 'var(--r-m)', boxShadow: 'var(--shadow-pop)',
           minWidth: '13rem',
           // Without this a 13rem minimum overflows a 320px phone on its own,
           // before any anchoring question arises.

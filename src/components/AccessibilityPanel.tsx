@@ -104,13 +104,8 @@ export default function AccessibilityPanel() {
     <div style={{ position: 'relative' }}>
       <button ref={btnRef} type="button" onClick={() => setOpen((o) => !o)}
         aria-expanded={open} aria-haspopup="dialog"
-        aria-label="Reading and accessibility settings"
-        style={{
-          minHeight: 40, minWidth: 40, padding: '0 var(--sp-3)', font: 'inherit', cursor: 'pointer',
-          border: '1px solid var(--c-border-strong)', borderRadius: 'var(--r-s)',
-          background: open ? 'var(--c-primary-soft)' : 'transparent', color: 'var(--c-ink)',
-        }}>
-        <span aria-hidden="true">◍</span> <span>Accessibility</span>
+        aria-label="Reading and accessibility settings" className="tool-btn">
+        <span aria-hidden="true">◍</span> <span className="tool-label">Accessibility</span>
       </button>
 
       {open && prefs && (
@@ -120,7 +115,7 @@ export default function AccessibilityPanel() {
             width: 'min(360px, calc(100vw - var(--sp-8)))', maxHeight: '70vh', overflowY: 'auto',
             background: 'var(--c-surface)', border: '1px solid var(--c-border)',
             borderRadius: 'var(--r-m)', padding: 'var(--sp-4)',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
+            boxShadow: 'var(--shadow-pop)',
           }}>
           <p style={{ margin: '0 0 var(--sp-3)' }}>
             <strong style={{ fontFamily: 'var(--font-display)' }}>Reading settings</strong><br />

@@ -1,12 +1,16 @@
-/* Lrnon design tokens — warm-paper redesign.
-   Drop-in replacement for the original Phase 5 §5.1 token file.
-   Only the neutrals change; --c-primary keeps your Deep Indigo, and the
-   dark palette is untouched. No new dependencies, no webfont required. */
+/* Lrnon design tokens.
+   Redesigned 22 October 2026 (see docs/design/redesign-2026-10.md). The brand colours
+   (Deep Indigo, teal, amber, Sky green) are unchanged. What changed: the neutrals moved from
+   warm paper to a cool, indigo-tinted paper so they sit with the brand instead of beside it;
+   the dark theme became a deep indigo-black; and sizes, spacing and radii are fluid, so one
+   set of tokens serves a phone and a large monitor. Colour tokens stay plain hex in this file
+   because scripts/test-sky-contrast.mjs reads them. Everything that is not a colour for a
+   theme (fonts, shadows, gradients, layout) lives in design.css. */
 :root {
   --c-primary: #3d3d8f;        /* Deep Indigo — brand, links, primary actions */
   --c-primary-ink: #ffffff;
-  --c-primary-soft: #eceaf6;   /* NEW — indigo wash for callouts */
-  --c-primary-line: #d9d5ee;   /* NEW — border for indigo wash */
+  --c-primary-soft: #ecebfa;   /* indigo wash for callouts */
+  --c-primary-line: #d6d3f0;   /* border for indigo wash */
   --c-progress: #0e7d70;       /* Teal — progress, correct answers */
   --c-progress-soft: #eaf6f4;  /* NEW */
   --c-reward: #b45309;         /* Amber — streaks, XP */
@@ -16,28 +20,33 @@
      text on it passes AA (5.4:1), with a pale tint for its speech bubbles. */
   --c-sky: #1e7a39; --c-sky-ink: #ffffff; --c-sky-tint: #e9f6ec; --c-sky-line: #b7dcc1;
 
-  --c-bg: #fbf9f5;             /* warm paper (was #ffffff) */
+  --c-bg: #f7f7fb;             /* cool paper */
   --c-surface: #ffffff;        /* cards sit above the paper */
-  --c-surface-2: #f4f1ea;      /* NEW — sidebars, quiet bands */
-  --c-border: #e3ded2;         /* warm hairline (was #d8dbe2) */
-  --c-border-strong: #cfcabb;  /* NEW — ghost-button borders */
-  --c-ink: #1b1a17;            /* warm near-black (was #1c2130) */
-  --c-ink-soft: #5f594e;
-  --c-ink-faint: #8a8377;      /* NEW — metadata, eyebrows */
+  --c-surface-2: #eef0f8;      /* sidebars, quiet bands */
+  --c-border: #e1e3f0;         /* hairline */
+  --c-border-strong: #c6cae0;  /* ghost-button borders */
+  --c-ink: #12132a;            /* indigo-black */
+  --c-ink-soft: #4a4e6a;
+  --c-ink-faint: #646987;      /* metadata, eyebrows */
 
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  /* Optional display face for headings. Falls back to Georgia everywhere it
-     is not loaded, so the page never blocks on a font download. */
-  --font-display: Literata, Georgia, "Times New Roman", serif;
+  /* Faces are self-hosted (public/fonts, OFL), declared in design.css. The stacks end in system
+     fonts, which is also what Hindi, Bengali, Tamil, Arabic and the other scripts use. */
+  --font-body: "Figtree Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --fs-100: 0.875rem; --fs-200: 1rem; --fs-300: 1.1875rem;
-  --fs-400: 1.6875rem; --fs-500: 2rem; --fs-600: 2.75rem;
-  --lh-body: 1.75;
+  /* Fluid scale: each size grows with the screen between a phone and a wide monitor. */
+  --fs-100: 0.875rem; --fs-200: 1rem; --fs-300: clamp(1.0625rem, 1.02rem + 0.2vw, 1.1875rem);
+  --fs-400: clamp(1.375rem, 1.1rem + 1.2vw, 1.75rem);
+  --fs-500: clamp(1.75rem, 1.25rem + 2.2vw, 2.5rem);
+  --fs-600: clamp(2.125rem, 1.2rem + 4.2vw, 3.75rem);
+  --lh-body: 1.7;
   --measure: 68ch;
 
+  /* Spacing: the large steps shrink on a phone, so a page built with them is not mostly empty. */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
-  --sp-6: 24px; --sp-8: 32px; --sp-12: 48px; --sp-16: 64px;
-  --r-s: 8px; --r-m: 12px; --r-l: 16px;
+  --sp-6: clamp(18px, 2.5vw, 24px); --sp-8: clamp(24px, 3.5vw, 32px);
+  --sp-12: clamp(32px, 5vw, 48px); --sp-16: clamp(40px, 7vw, 64px);
+  --r-s: 10px; --r-m: 14px; --r-l: 20px;
 
   --t-fast: 150ms ease-out; --t-med: 250ms ease-out;
   --focus-ring: 2px solid var(--c-primary);
@@ -94,17 +103,17 @@
    explicit opt-in or an OS dark preference. Keep the two token lists
    identical; only the trigger differs. */
 [data-theme="dark"] {
-  --c-bg: #0f1117;
-  --c-surface: #171a23;
-  --c-surface-2: #12151d;
-  --c-border: #2a2f3d;
-  --c-border-strong: #3a4150;
-  --c-ink: #e8eaf1;
-  --c-ink-soft: #a3aabd;
-  --c-ink-faint: #7b8296;
-  --c-primary: #8c8ce0;
-  --c-primary-soft: #1d2036;
-  --c-primary-line: #333a5c;
+  --c-bg: #0b0c16;
+  --c-surface: #14162a;
+  --c-surface-2: #0f1120;
+  --c-border: #252843;
+  --c-border-strong: #363a5c;
+  --c-ink: #ebedf8;
+  --c-ink-soft: #a7acc8;
+  --c-ink-faint: #8d92b0;
+  --c-primary: #9a94f5;
+  --c-primary-soft: #1a1c3a;
+  --c-primary-line: #343868;
   --c-progress: #35b3a2;
   --c-progress-soft: #10241f;
   --c-reward: #e0913a;
@@ -115,17 +124,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-bg: #0f1117;
-    --c-surface: #171a23;
-    --c-surface-2: #12151d;
-    --c-border: #2a2f3d;
-    --c-border-strong: #3a4150;
-    --c-ink: #e8eaf1;
-    --c-ink-soft: #a3aabd;
-    --c-ink-faint: #7b8296;
-    --c-primary: #8c8ce0;
-    --c-primary-soft: #1d2036;
-    --c-primary-line: #333a5c;
+    --c-bg: #0b0c16;
+    --c-surface: #14162a;
+    --c-surface-2: #0f1120;
+    --c-border: #252843;
+    --c-border-strong: #363a5c;
+    --c-ink: #ebedf8;
+    --c-ink-soft: #a7acc8;
+    --c-ink-faint: #8d92b0;
+    --c-primary: #9a94f5;
+    --c-primary-soft: #1a1c3a;
+    --c-primary-line: #343868;
     --c-progress: #35b3a2;
     --c-progress-soft: #10241f;
     --c-reward: #e0913a;
@@ -169,71 +178,5 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-* { box-sizing: border-box; }
-html { color-scheme: light dark; }
-body {
-  margin: 0; background: var(--c-bg); color: var(--c-ink);
-  font-family: var(--font-body); font-size: var(--fs-200);
-  line-height: var(--lh-body);
-  -webkit-text-size-adjust: 100%;
-}
-h1, h2, h3, h4 {
-  font-family: var(--font-display); font-weight: 600;
-  line-height: 1.15; letter-spacing: -0.025em; text-wrap: pretty;
-}
-p { text-wrap: pretty; }
-a { color: var(--c-primary); }
-:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-.skip-link {
-  position: absolute; left: -999px; top: 0; background: var(--c-primary);
-  color: var(--c-primary-ink); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-s);
-}
-.skip-link:focus { left: var(--sp-4); z-index: 10; }
-.container { max-width: 1180px; margin: 0 auto; padding: 0 var(--sp-4); }
-.prose { max-width: var(--measure); font-size: var(--fs-300); }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--c-primary); color: var(--c-primary-ink);
-  padding: var(--sp-3) var(--sp-6); border-radius: var(--r-m); border: 0;
-  font: inherit; font-weight: 600; text-decoration: none;
-  min-height: 44px; min-width: 44px; cursor: pointer; transition: filter var(--t-fast);
-}
-.btn:hover { filter: brightness(1.08); }
-.btn--ghost {
-  background: transparent; color: var(--c-primary);
-  border: 1px solid var(--c-border-strong);
-}
-.card {
-  background: var(--c-surface); border: 1px solid var(--c-border);
-  border-radius: var(--r-m); padding: var(--sp-6);
-}
-
-/* Visually hidden, still announced. Used where an icon carries meaning that a
-   screen reader would otherwise miss — a tick in the module rail, say. */
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-
-/* Lesson page: prose beside the module rail (design turn 2).
-   The rail comes AFTER the article in the DOM so a screen reader and a
-   keyboard reach the lesson first rather than wading through a list of every
-   other lesson in the module; `order` puts it on the left visually. Single
-   column below the breakpoint, rail last, which is the right reading order on
-   a phone anyway. */
-.lesson-shell { display: grid; gap: var(--sp-8); }
-@media (min-width: 60rem) {
-  .lesson-shell { grid-template-columns: 17rem minmax(0, 1fr); align-items: start; }
-  .lesson-rail { order: -1; position: sticky; top: var(--sp-4); }
-}
-/* Callouts: <div class="note note--aim|note--try|note--ok"> */
-.note { border-radius: var(--r-m); padding: var(--sp-6); }
-.note--aim { background: var(--c-primary-soft); border: 1px solid var(--c-primary-line); }
-.note--try { background: var(--c-reward-soft); border-left: 4px solid var(--c-reward); border-radius: 0 var(--r-m) var(--r-m) 0; }
-.note--ok  { background: var(--c-progress-soft); border: 1px solid var(--c-progress); }
-
-/* The brand lockup: mark beside the wordmark. The <a> keeps translate="no"
-   and its aria-label in Base.astro — a brand must never be machine-translated,
-   and the mark carries alt="" because the adjacent word is the accessible name. */
-.brand { display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; }
-.brand span { font-family: var(--font-display); font-weight: 700; color: var(--c-ink); }
+/* Everything that is presentation rather than a theme value (the base, type, buttons, cards,
+   header, footer, layout and responsive rules) is in design.css, which loads after this file. */

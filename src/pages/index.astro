@@ -43,15 +43,15 @@ const tracks = meta.tracks.map((t) => {
   <!-- Hero. The energy comes from things that cost nothing to load and never
        hurt legibility: very large type, one hard colour block, and a question
        you can answer before signing up. -->
-  <section class="container" style="padding-block:var(--sp-16) var(--sp-8);display:grid;gap:var(--sp-8);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:center;">
-   <div>
-    <p style="letter-spacing:0.14em;text-transform:uppercase;font-size:var(--fs-100);color:var(--c-ink-faint);margin:0 0 var(--sp-3);">
+  <section class="container hero">
+   <div class="hero__copy">
+    <p class="eyebrow">
       Free forever · open source
     </p>
-    <h1 style="font-size:var(--fs-600);max-width:12ch;margin:0 0 var(--sp-4);line-height:1.05;">
-      Learn AI.<br />Free.<br />Forever.
+    <h1 class="hero__title">
+      Learn AI.<br />Free.<br /><span class="grad-text">Forever.</span>
     </h1>
-    <p class="prose" style="color:var(--c-ink-soft);margin:0 0 var(--sp-6);">
+    <p class="prose hero__lede">
       From zero to builder — an open-source curriculum with hands-on practice and
       honest guidance. Finish a module and you earn a record of it.
       {/* The design's wording for this line was "…and a certificate if you sit
@@ -65,12 +65,12 @@ const tracks = meta.tracks.map((t) => {
       {' '}No paywalls. No tricks.
     </p>
 
-    <div style="display:flex;flex-wrap:wrap;gap:var(--sp-3);">
-      <a class="btn" href={startHref}>Start learning — no signup</a>
-      <a class="btn btn--ghost" href="/roadmap">See the full roadmap</a>
+    <div class="hero__cta">
+      <a class="btn btn--lg" href={startHref}>Start learning — no signup</a>
+      <a class="btn btn--ghost btn--lg" href="/roadmap">See the full roadmap</a>
     </div>
 
-    <p style="margin:var(--sp-6) 0 0;color:var(--c-ink-faint);font-size:var(--fs-100);">
+    <p class="hero__fine">
       Free for every learner · No paywalls · No dark patterns · No account needed
     </p>
    </div>
@@ -82,7 +82,7 @@ const tracks = meta.tracks.map((t) => {
    <SkyHero client:load />
   </section>
 
-  <section class="container" style="padding-block:0 var(--sp-8);max-width:760px;">
+  <section class="container section section--narrow">
     <TryOneQuestion client:load startHref={startHref} />
   </section>
 
@@ -92,25 +92,25 @@ const tracks = meta.tracks.map((t) => {
   <div class="container"><AdSlot /></div>
 
   <!-- What actually exists today, counted from the content itself. -->
-  <section class="container" style="padding-block:var(--sp-8);">
-    <dl style="display:grid;gap:var(--sp-6);grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:0;">
+  <section class="container section">
+    <dl class="stats">
       {[
         [String(totalLessons), 'lessons live today'],
         [String(totalCards), 'flashcards for daily review'],
         [String(totalBadges), 'badges to earn'],
         ['Free', 'now, and at every step after'],
       ].map(([big, small]) => (
-        <div>
-          <dt style="font-family:var(--font-display);font-size:var(--fs-500);font-weight:600;line-height:1;color:var(--c-ink);">{big}</dt>
-          <dd style="margin:var(--sp-2) 0 0;color:var(--c-ink-soft);font-size:var(--fs-100);">{small}</dd>
+        <div class="stat">
+          <dt>{big}</dt>
+          <dd>{small}</dd>
         </div>
       ))}
     </dl>
   </section>
 
-  <section class="container" style="padding-block:var(--sp-8);">
-    <h2 style="font-size:var(--fs-400);">Why is this free?</h2>
-    <p class="prose" style="color:var(--c-ink-soft);">
+  <section class="container section">
+    <h2 class="section__title">Why is this free?</h2>
+    <p class="prose lede">
       Because knowledge about AI shouldn't depend on the size of your wallet.
       Lrnon is funded in the open: by donations from anyone who wants to give
       (learners included, and never as a condition of anything), by grants, and,
@@ -119,15 +119,15 @@ const tracks = meta.tracks.map((t) => {
       records, not certificates, not Sky. Giving buys no extra features, no
       priority and no badge.
     </p>
-    <div style="display:grid;gap:var(--sp-4);grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:var(--sp-6);">
+    <div class="grid-cards">
       {[
         ['Published finances', 'Every donation, grant and any advertising income, in a public ledger.'],
         ['Vendor-neutral', 'Nobody pays to be in a lesson, a ranking or a tool card. Ever.'],
         ['Content CC BY-SA 4.0 · code MIT', 'Take it, translate it, teach with it. Attribution is all we ask.'],
       ].map(([title, body]) => (
-        <article class="card">
-          <h3 style="font-size:var(--fs-300);margin:0 0 var(--sp-2);">{title}</h3>
-          <p style="margin:0;color:var(--c-ink-soft);">{body}</p>
+        <article class="card card--feature">
+          <h3>{title}</h3>
+          <p>{body}</p>
         </article>
       ))}
     </div>
@@ -135,31 +135,32 @@ const tracks = meta.tracks.map((t) => {
 
   <!-- Three tracks, one path. Live modules are ticked; planned ones are named
        so the shape of the whole course is visible from the front page. -->
-  <section class="container" style="padding-block:var(--sp-8) var(--sp-12);">
-    <h2 style="font-size:var(--fs-400);">Three tracks, one path</h2>
-    <p class="prose" style="color:var(--c-ink-soft);">
+  <section class="container section">
+    <h2 class="section__title">Three tracks, one path</h2>
+    <p class="prose lede">
       Start anywhere that's live, in any order that serves you.
     </p>
 
-    <div style="display:grid;gap:var(--sp-4);grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:var(--sp-6);">
+    <div class="grid-cards grid-cards--wide">
       {tracks.map((t) => (
-        <article class="card">
-          <p style="margin:0 0 var(--sp-2);color:var(--c-ink-faint);font-size:var(--fs-100);letter-spacing:0.08em;text-transform:uppercase;">
+        <article class="card card--track">
+          <p class="card__kicker">
             {t.live > 0 ? `${t.live} of ${t.total} live` : 'planned'}
           </p>
-          <h3 style="font-size:var(--fs-300);margin:0 0 var(--sp-2);">{t.title}</h3>
-          <p style="color:var(--c-ink-soft);margin:0 0 var(--sp-4);">{t.tagline}</p>
-          <ul style="list-style:none;padding:0;margin:0;display:grid;gap:var(--sp-2);">
+          <span class="meter" aria-hidden="true"><i style={`width:${t.total ? Math.round((t.live / t.total) * 100) : 0}%`}></i></span>
+          <h3>{t.title}</h3>
+          <p class="card__sub">{t.tagline}</p>
+          <ul class="checklist">
             {t.mods.map((m) => {
               const live = isLive(m);
               return (
-                <li style="display:flex;gap:var(--sp-2);align-items:baseline;">
-                  <span aria-hidden="true" style={`color:${live ? 'var(--c-progress)' : 'var(--c-ink-faint)'};`}>
+                <li class={live ? 'is-live' : 'is-planned'}>
+                  <span aria-hidden="true" class="tick">
                     {live ? '✓' : '·'}
                   </span>
                   {live
                     ? <a href={'/learn/' + firstOf(m.id).id}>{m.title}</a>
-                    : <span style="color:var(--c-ink-faint);">{m.title}</span>}
+                    : <span>{m.title}</span>}
                 </li>
               );
             })}
@@ -168,6 +169,6 @@ const tracks = meta.tracks.map((t) => {
       ))}
     </div>
 
-    <p style="margin-top:var(--sp-6);"><a href="/roadmap">Every planned module, on one page →</a></p>
+    <p class="more-link"><a href="/roadmap">Every planned module, on one page →</a></p>
   </section>
 </Base>

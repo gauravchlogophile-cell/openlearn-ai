@@ -33,7 +33,7 @@ export default function Roadmap(
 
   return (
     <div>
-      <p role="group" aria-label="Roadmap view" style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+      <p role="group" aria-label="Roadmap view" style={{ display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
         <button className={view === 'list' ? 'btn' : 'btn btn--ghost'}
           aria-pressed={view === 'list'} onClick={() => setView('list')}>List view</button>
         <button className={view === 'map' ? 'btn' : 'btn btn--ghost'}
@@ -99,24 +99,20 @@ export default function Roadmap(
               const live = m.status === 'live';
               const firstLesson = lessons.find((l) => l.module === m.id);
               return (
-                <li key={m.id} style={{
-                  display: 'flex', gap: 'var(--sp-4)', alignItems: 'center',
-                  padding: 'var(--sp-3) 0', borderInlineStart: '3px solid ' + s.color,
-                  paddingInlineStart: 'var(--sp-4)', marginBlock: 'var(--sp-2)'
-                }}>
+                <li key={m.id} className="road-item" style={{ ['--c' as string]: s.color }}>
                   <span aria-hidden="true" style={{
                     width: 14, height: 14, borderRadius: '50%', flexShrink: 0,
                     background: s.pct === 100 ? s.color : 'var(--c-bg)',
                     border: '3px solid ' + s.color
                   }} />
-                  <span style={{ flex: 1 }}>
+                  <span className="road-item__text">
                     <strong>{m.id.toUpperCase()} · {m.title}</strong>
                     <br /><span style={{ color: 'var(--c-ink-soft)', fontSize: 'var(--fs-100)' }}>
                       {m.tagline} — <em>{s.label}</em>
                     </span>
                   </span>
                   {live && firstLesson && (
-                    <span style={{ flexShrink: 0, display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <span className="road-item__actions">
                       <OfflinePack moduleId={m.id}
                         urls={lessons.filter((l) => l.module === m.id).map((l) => '/learn/' + l.slug)} />
                       <a className="btn btn--ghost" href={'/learn/' + firstLesson.slug}>Open</a>

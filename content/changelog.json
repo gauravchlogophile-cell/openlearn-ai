@@ -258,6 +258,12 @@
       "kind": "Fixed",
       "where": "Admin console",
       "what": "A volunteer given a role could not open anything: the console let in only owners and admins. Every role now has a desk that says what it covers, and opens the pages it is for. Admins can give and end the four volunteer roles (assessment reviewer, moderator, editor, language reviewer) from the user portal, with a stated purpose and an end date within a year, recorded with their name. Pages open faster: the page is no longer held up waiting for a stylesheet, Sky’s picture is a fraction of the size, and the visit counter no longer waits on the database."
+    },
+    {
+      "date": "2026-10-21",
+      "kind": "Accessibility",
+      "where": "The look of the whole site",
+      "what": "The site has a new design and now works properly on phones and tablets as well as laptops. New type and colour, a header whose destinations are one row of buttons that slides sideways on a phone, rounded cards and buttons, a new landing page, roadmap and lesson layout, and a footer that fits a small screen. Not one word and not one link has changed; that was checked by comparing every one of the 267 pages before and after. Large text, the dyslexia-friendly font, wide spacing, high contrast, dark mode and reduced motion all still work, and none of them makes any page scroll sideways. Pages also fade into one another instead of flashing white."
     }
   ]
 }

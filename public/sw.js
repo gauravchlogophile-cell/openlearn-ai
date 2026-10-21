@@ -15,10 +15,11 @@
    footer and landing page changed with the funding policy, and sky.css and the
    Sky colour tokens joined the shell. A returning visitor holding the v8 shell
    would see the old dock and the old "no ads" footer until it refreshed. */
+/* v13 — the whole look changed: new stylesheet, fonts, header and footer. */
 /* v12 — the header gained a language picker and translatable words, Sky gained sound and voice, the phone sheet was fixed. *//* v11 — pages open faster: navigation preload starts the page request while this
    worker is still waking, and Sky's small avatar replaces a 37 KB picture that was
    fetched on every page. The fab, the shell and the headers all changed. */
-const SHELL_V = 'ol-shell-v12';
+const SHELL_V = 'ol-shell-v13';
 const ASSETS = 'ol-assets-v1';
 const SHELL_URLS = ['/', '/home', '/roadmap', '/achievements', '/account', '/offline'];
 

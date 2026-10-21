@@ -106,32 +106,23 @@ export default function PageSearch() {
   return (
     <>
       <button ref={trigger} type="button" onClick={() => setOpen(true)}
-        aria-expanded={open}
-        style={{
-          display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-2)',
-          background: 'transparent', border: '1px solid var(--c-border)',
-          borderRadius: 999, padding: '6px 10px', cursor: 'pointer',
-          color: 'var(--c-ink-soft)', fontSize: 'var(--fs-100)', minHeight: 36,
-        }}>
-        <span aria-hidden="true">⌕</span>
-        <span>Search this page</span>
-        <kbd aria-hidden="true" style={{
-          border: '1px solid var(--c-border)', borderRadius: 4, padding: '0 5px',
-          fontSize: '0.75em', color: 'var(--c-ink-faint)',
-        }}>/</kbd>
+        aria-expanded={open} className="tool-btn tool-btn--search">
+        <span aria-hidden="true" style={{ fontSize: '1.05rem', lineHeight: 1 }}>⌕</span>
+        <span className="tool-label">Search this page</span>
+        <kbd aria-hidden="true" className="tool-kbd">/</kbd>
       </button>
 
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Search this page"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
           style={{
-            position: 'fixed', inset: 0, zIndex: 80, background: 'rgb(0 0 0 / 0.35)',
+            position: 'fixed', inset: 0, zIndex: 80, background: 'rgb(10 11 30 / 0.45)', WebkitBackdropFilter: 'blur(4px)', backdropFilter: 'blur(4px)',
             display: 'grid', placeItems: 'start center', paddingTop: '12vh',
           }}>
           <div style={{
             width: 'min(38rem, 92vw)', background: 'var(--c-surface)',
             border: '1px solid var(--c-border)', borderRadius: 'var(--r-l)',
-            boxShadow: '0 20px 50px rgb(0 0 0 / 0.25)', overflow: 'hidden',
+            boxShadow: 'var(--shadow-pop)', overflow: 'hidden',
           }}>
             <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)}
               onKeyDown={onInputKey} placeholder="Find on this page…"

@@ -2,6 +2,7 @@
 import '../styles/tokens.css';
 import '../styles/sky.css';
 import '../styles/i18n.css';
+import '../styles/design.css';
 import AccessibilityPanel from '../components/AccessibilityPanel.tsx';
 import AccountMenu from '../components/AccountMenu.tsx';
 import PageSearch from '../components/PageSearch.tsx';
@@ -22,6 +23,10 @@ import enUi from '../i18n/ui/en.json';
 interface Props { title: string; description: string; noindex?: boolean; lang?: string; ui?: Record<string, string>; alternates?: { code: string; htmlLang: string; href: string }[]; }
 const { title, description, noindex = false, lang = 'en', ui, alternates = [] } = Astro.props;
 const locale = localeFor(lang) ?? localeFor('en')!;
+/* The page the reader is on, for aria-current in the main navigation: a link to where you are is
+   marked, so it is both highlighted and announced. A translated page's /hi prefix is ignored. */
+const here = Astro.url.pathname.replace(/^\/(?:hi|bn|mr|ta|te|es|fr|pt|ar|zh|id|sw)(?=\/)/, '').replace(/\/$/, '') || '/';
+const cur = (...paths: string[]) => (paths.some((p) => here === p || (p !== '/' && here.startsWith(p + '/'))) ? 'page' : undefined);
 const T = (key: string) => (ui && ui[key]) || (enUi as Record<string, string>)[key] || key;
 /* The languages a learner may pick right now: those whose translation has been reviewed by a
    person (see src/i18n/locales.js). Written by scripts/build-i18n.mjs before every build; absent
@@ -65,6 +70,7 @@ const showSupport = FUNDING_MODE !== 'hidden';
     <link rel="icon" href="/icons/lrnon-icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     {alternates.map((a) => <link rel="alternate" hreflang={a.htmlLang} href={a.href} data-code={a.code} />)}
     {/* Reader preferences, applied BEFORE first paint. This has to be inline
         and synchronous: a React island or a deferred script would run after
@@ -100,7 +106,8 @@ const showSupport = FUNDING_MODE !== 'hidden';
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">{T('skip')}</a>
-    <header class="container" style="display:flex;justify-content:space-between;align-items:center;gap:var(--sp-4);padding-block:var(--sp-4);flex-wrap:wrap;">
+    <header class="site-header">
+     <div class="site-header__in">
       {/* translate="no" + .notranslate stop Google Translate rendering the
           brand as a phrase — a brand should never be machine-translated.
           The mark takes alt="" because the adjacent word is already the
@@ -109,26 +116,26 @@ const showSupport = FUNDING_MODE !== 'hidden';
         <img src="/icons/lrnon-mark.svg" width="26" height="26" alt="" />
         <span>Lrnon</span>
       </a>
-      {/* The turn 7 header: seven destinations, then search, accessibility and
-          the avatar. flex-wrap is not cosmetic — without it the nav was 524px
-          wide inside a 422px viewport and every page scrolled sideways on a
-          phone. Links wrap onto a second line rather than collapsing into a
-          hamburger, because a wrapped nav needs no JavaScript, no focus trap
-          and no aria-expanded to get right. */}
-      <nav aria-label={T('nav.main')} data-i18n-aria="nav.main" style="display:flex;gap:var(--sp-3) var(--sp-4);align-items:center;flex-wrap:wrap;">
-        <a href="/home" data-i18n="nav.home">{T('nav.home')}</a>
-        <a href="/roadmap" data-i18n="nav.learn">{T('nav.learn')}</a>
-        <a href="/doubts" data-i18n="nav.doubts">{T('nav.doubts')}</a>
-        <a href="/community" data-i18n="nav.community">{T('nav.community')}</a>
-        <a href="/members" data-i18n="nav.members">{T('nav.members')}</a>
-        <a href="/whats-new" data-i18n="nav.whatsNew">{T('nav.whatsNew')}</a>
+      {/* The destinations are one row of pills that scrolls sideways on a phone, with no menu
+          to open: a hamburger needs JavaScript, a focus trap and aria-expanded to get right, and
+          it hides the places a learner is trying to find. Search, accessibility and the account
+          sit beside the brand, as icons on a phone. */}
+      <nav class="site-nav" aria-label={T('nav.main')} data-i18n-aria="nav.main">
+        <a href="/home" aria-current={cur('/home')} data-i18n="nav.home">{T('nav.home')}</a>
+        <a href="/roadmap" aria-current={cur('/roadmap', '/learn', '/quiz')} data-i18n="nav.learn">{T('nav.learn')}</a>
+        <a href="/doubts" aria-current={cur('/doubts')} data-i18n="nav.doubts">{T('nav.doubts')}</a>
+        <a href="/community" aria-current={cur('/community')} data-i18n="nav.community">{T('nav.community')}</a>
+        <a href="/members" aria-current={cur('/members')} data-i18n="nav.members">{T('nav.members')}</a>
+        <a href="/whats-new" aria-current={cur('/whats-new')} data-i18n="nav.whatsNew">{T('nav.whatsNew')}</a>
         {/* Moved up from the footer: asking people to spread the word and to tell
             us what is wrong are the two things a learner can do for Lrnon, and a
             footer link is where good intentions go to be missed. */}
-        <a href="/share" data-i18n="nav.spread">{T('nav.spread')}</a>
-        <a href="/feedback" data-i18n="nav.feedback">{T('nav.feedback')}</a>
+        <a href="/share" aria-current={cur('/share')} data-i18n="nav.spread">{T('nav.spread')}</a>
+        <a href="/feedback" aria-current={cur('/feedback')} data-i18n="nav.feedback">{T('nav.feedback')}</a>
         {GOOGLE_REVIEW_URL && <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer"><span data-i18n="nav.rate">{T('nav.rate')}</span><span class="sr-only"> (opens in a new tab)</span></a>}
         <a href="/community#more" data-i18n="nav.more">{T('nav.more')}</a>
+      </nav>
+      <div class="site-tools">
         {offered.length > 0 && <LanguagePicker client:idle lang={lang} languages={offered} />}
         <PageSearch client:idle />
         {/* One button, everything inside — design turn 3. The moment someone
@@ -139,7 +146,8 @@ const showSupport = FUNDING_MODE !== 'hidden';
             lost: turn 7 moves level and streak onto /home's greeting line, and
             the menu carries them on every other page. */}
         <AccountMenu client:load />
-      </nav>
+      </div>
+     </div>
     </header>
     <main id="main">
       <slot />
@@ -147,20 +155,20 @@ const showSupport = FUNDING_MODE !== 'hidden';
     {/* The site had no contact detail anywhere before this: no footer address,
         no help route, no way to report a broken lesson. That is a real gap on
         a learning site, so the details now sit on every page. */}
-    <footer style="background:var(--c-surface-2);border-top:1px solid var(--c-border);margin-top:var(--sp-16);">
-      <div class="container" style="padding-block:var(--sp-12);font-size:var(--fs-100);">
-        <div style="display:grid;gap:var(--sp-8);grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+    <footer class="site-footer">
+      <div class="site-footer__in">
+        <div class="site-footer__grid">
           <div>
-            <p translate="no" class="brand notranslate" style="margin:0 0 var(--sp-2);">
+            <p translate="no" class="brand notranslate" style="margin:0 0 var(--sp-3);">
               <img src="/icons/lrnon-mark.svg" width="22" height="22" alt="" />
               <span>Lrnon</span>
             </p>
-            <p style="margin:0;color:var(--c-ink-soft);max-width:30ch;" data-i18n="footer.tagline">{T('footer.tagline')}</p>
+            <p style="margin:0;color:var(--c-ink-soft);max-width:32ch;line-height:1.6;" data-i18n="footer.tagline">{T('footer.tagline')}</p>
           </div>
 
           <nav aria-label="Learn">
-            <h2 style="font-size:var(--fs-100);font-family:var(--font-body);text-transform:uppercase;letter-spacing:0.08em;color:var(--c-ink-faint);margin:0 0 var(--sp-2);" data-i18n="footer.learn">{T('footer.learn')}</h2>
-            <ul style="list-style:none;padding:0;margin:0;display:grid;gap:var(--sp-2);">
+            <h2 data-i18n="footer.learn">{T('footer.learn')}</h2>
+            <ul>
               <li><a href="/roadmap" data-i18n="footer.roadmap">{T('footer.roadmap')}</a></li>
               <li><a href="/review" data-i18n="footer.review">{T('footer.review')}</a></li>
               <li><a href="/achievements" data-i18n="footer.badges">{T('footer.badges')}</a></li>
@@ -173,8 +181,8 @@ const showSupport = FUNDING_MODE !== 'hidden';
           </nav>
 
           <nav aria-label="Project">
-            <h2 style="font-size:var(--fs-100);font-family:var(--font-body);text-transform:uppercase;letter-spacing:0.08em;color:var(--c-ink-faint);margin:0 0 var(--sp-2);" data-i18n="footer.project">{T('footer.project')}</h2>
-            <ul style="list-style:none;padding:0;margin:0;display:grid;gap:var(--sp-2);">
+            <h2 data-i18n="footer.project">{T('footer.project')}</h2>
+            <ul>
               {showSupport && <li><a href="/support" data-i18n="footer.support">{T('footer.support')}</a></li>}
               <li><a href="/about" data-i18n="footer.about">{T('footer.about')}</a></li>
               <li><a href="/whats-new" data-i18n="nav.whatsNew">{T('nav.whatsNew')}</a></li>
@@ -188,8 +196,8 @@ const showSupport = FUNDING_MODE !== 'hidden';
           </nav>
 
           <div>
-            <h2 style="font-size:var(--fs-100);font-family:var(--font-body);text-transform:uppercase;letter-spacing:0.08em;color:var(--c-ink-faint);margin:0 0 var(--sp-2);" data-i18n="footer.reach">{T('footer.reach')}</h2>
-            <ul style="list-style:none;padding:0;margin:0;display:grid;gap:var(--sp-2);">
+            <h2 data-i18n="footer.reach">{T('footer.reach')}</h2>
+            <ul>
               <li><a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a></li>
               {CONTACT_PHONE && <li><a href={'tel:' + CONTACT_PHONE.replace(/\s/g, '')}>{CONTACT_PHONE}</a></li>}
             </ul>
@@ -197,7 +205,7 @@ const showSupport = FUNDING_MODE !== 'hidden';
           </div>
         </div>
 
-        <p style="margin:var(--sp-8) 0 0;padding-top:var(--sp-4);border-top:1px solid var(--c-border);color:var(--c-ink-soft);">
+        <p class="site-footer__legal">
           © 2026 Lrnon · An independently built initiative, not yet a registered charity.
           Content CC BY-SA 4.0 · Code MIT. Free for learners, always: no paywalls, no dark patterns.
           · <a href="/reading" data-i18n="footer.reading">{T('footer.reading')}</a>
