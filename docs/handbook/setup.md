@@ -1,6 +1,6 @@
 # Local setup
 
-1. Install Node 20+ (`.nvmrc`) and (for DB work) the Supabase CLI + Docker.
+1. Install Node 22.23.4 or later (`.nvmrc`) and (for DB work) the Supabase CLI + Docker.
 2. `make dev` — installs deps and starts the Astro dev server on :4321.
 3. Database: `supabase start`, then `supabase db reset` to apply migrations
    and `supabase test db` for the pgTAP RLS suite.

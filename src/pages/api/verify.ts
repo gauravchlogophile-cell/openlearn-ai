@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { CODE_PATTERN } from '../../lib/certification';
+import { workerEnv } from '../../lib/worker-env';
 
 /* Per-request, like /api/sky. The rest of the site is prerendered. */
 export const prerender = false;
@@ -50,8 +51,8 @@ async function hashAddress(address: string | undefined, salt: string): Promise<s
     .map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
-  const env = (locals as any)?.runtime?.env;
+export const POST: APIRoute = async ({ request, clientAddress }) => {
+  const env = await workerEnv();
 
   let body: { code?: unknown; initials?: unknown };
   try { body = await request.json(); }

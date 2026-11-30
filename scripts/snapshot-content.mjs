@@ -4,7 +4,7 @@
  *    node scripts/snapshot-content.mjs save <file.json>     record every built page's words and links
  *    node scripts/snapshot-content.mjs compare <file.json>  compare the current build with a recording
  *
- *  For every HTML page under dist/ it records the visible text (scripts, styles and
+ *  For every HTML page under dist/client/ it records the visible text (scripts, styles and
  *  attributes removed, whitespace collapsed) and every href, src and form action. A
  *  redesign changes class names, CSS and layout, none of which appear here, so a
  *  clean comparison means the words and the links are exactly as they were.
@@ -16,14 +16,14 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+const DIST = fileURLToPath(new URL('../dist/client', import.meta.url));
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.html') ? [p] : []; });
 
 function decode(s) {
   return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n));
 }
 function snap(html) {
-  const links = [...html.matchAll(/\s(?:href|src|action)="([^"]*)"/g)].map((m) => m[1].replace(/(\/_astro\/[^."]+)\.[A-Za-z0-9_-]{6,}\.(js|css)/, '$1.$2').replace(/&amp;/g, '&')).filter((l) => !/^data:/.test(l)).sort();
+  const links = [...html.matchAll(/\s(?:href|src|action)="([^"]*)"/g)].map((m) => m[1].replace(/(\/_astro\/[^."]+)\.[A-Za-z0-9_-]{6,}\.(js|css)/, '$1.$2').replace(/&amp;|&#38;/g, '&')).filter((l) => !/^data:/.test(l)).sort();
   let t = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<astro-island[^>]*props="[^"]*"/g, '<astro-island').replace(/<[^>]+>/g, ' ');
   t = decode(t).replace(/\s+/g, ' ').trim();
   return { links, text: t };
