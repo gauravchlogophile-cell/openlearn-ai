@@ -2,6 +2,12 @@
   "_comment": "Every change to the learning content, dated — including the ones that make us look bad. A lesson that was wrong is more useful to a learner as a published correction than as a quiet edit. Hand-maintained on purpose: git history records what changed, not why it mattered or who caught it. Newest first. 'kind' must be one of the values scripts/validate-content.mjs allows.",
   "entries": [
     {
+      "date": "2026-11-30",
+      "kind": "Fixed",
+      "where": "Certificate checking · Sign-in · Site protection · Privacy page",
+      "what": "A security layer was added and then tested by attacking it, and the test found faults that are now fixed. Checking a certificate had returned an error since late October, because a database change went live before the matching code; no certificates had been issued, and checking answers again. A specially written sign-in link could have sent a person to a different website after signing in. Oddly written web addresses and very large uploads could get past some of the limits. The Privacy page now has a section on what is recorded to protect the site from abuse."
+    },
+    {
       "date": "2026-10-15",
       "kind": "Content updated",
       "where": "Funding · Support, About, Privacy, Safeguarding and Terms pages",

@@ -268,6 +268,8 @@ const req = (method, path, { ua = UA, origin, host = 'lrnon.org', len } = {}) =>
   for (const f of ['.github/workflows/security-watch.yml', '.github/workflows/codeql.yml', '.github/dependabot.yml', 'SECURITY.md', 'public/.well-known/security.txt', 'docs/security/README.md', 'docs/security/runbooks.md', 'docs/security/owner-checklist.md', 'docs/security/controls-matrix.md', 'security/controls.json'])
     check(`${f} exists`, existsSync(join(ROOT, f)));
   const wf = read('.github/workflows/security-watch.yml');
+  const probe = read('scripts/probe-security.mjs');
+  check('the live probe asks for health before it gets itself banned', probe.indexOf("go('/api/health')") > 0 && probe.indexOf("go('/api/health')") < probe.indexOf("go('//api/hit'"));
   check('the watch workflow audits, scans, checks the matrix, probes, and files its own issue with least privilege', /npm audit/.test(wf) && /scan-secrets/.test(wf) && /security-matrix/.test(wf) && /probe-security/.test(wf) && /issues: write/.test(wf) && /contents: read/.test(wf) && !/contents: write/.test(wf));
   check('the live probe does not run on a push, when the deploy may not have finished', /if: github\.event_name != 'push'/.test(wf));
   const st = read('public/.well-known/security.txt');

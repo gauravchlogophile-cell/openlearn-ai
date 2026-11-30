@@ -6,6 +6,9 @@
  *  Every check is a request a stranger could send. It sends nothing harmful: the "attack" strings are
  *  inert text that the guard is expected to refuse, and none of them reaches a route that acts on it.
  *
+ *  Running it gets your own address refused by the server features for a few minutes (longer if repeated), which is
+ *  the automatic ban working. Lessons stay readable.
+ *
  *  FAIL means a defence is missing or broken. WARN means a defence is present but weaker than it should
  *  be (for example HSTS absent). The exit code is 1 on any FAIL. By default it makes about a dozen
  *  requests; --stress adds a short burst at the health route to prove the rate limiter answers 429, which
@@ -45,37 +48,7 @@ else {
   /cloudflare/i.test(h('server')) ? add('PASS', 'served through Cloudflare') : add('WARN', 'served through Cloudflare', h('server'));
 }
 
-/* 2. Probes for things that must not exist */
-for (const p of ['/.env', '/.git/config', '/wp-login.php', '/phpmyadmin/', '/server-status']) {
-  const r = await go(p);
-  r.status === 200 ? add('FAIL', `${p} is not served`, 'returned 200') : add('PASS', `${p} is not served`, `status ${r.status}`);
-}
-
-/* 3. The guard: injection payloads and attack tools are refused */
-const inj = await go("/api/health?q=' or 1=1--");
-blocked(inj) ? add('PASS', 'an injection payload in the query is refused', `status ${inj.status}`) : add('FAIL', 'an injection payload in the query is refused', `status ${inj.status}`);
-const xss = await go('/api/health?q=<script>alert(1)</script>');
-blocked(xss) ? add('PASS', 'a script payload in the query is refused', `status ${xss.status}`) : add('FAIL', 'a script payload in the query is refused', `status ${xss.status}`);
-const trav = await go('/api/health/..%2f..%2fetc%2fpasswd');
-blocked(trav) ? add('PASS', 'path traversal is refused', `status ${trav.status}`) : add('FAIL', 'path traversal is refused', `status ${trav.status}`);
-const tool = await go('/api/health', { headers: { 'user-agent': 'sqlmap/1.7' } });
-blocked(tool) ? add('PASS', 'a known attack tool is refused', `status ${tool.status}`) : add('FAIL', 'a known attack tool is refused', `status ${tool.status}`);
-
-/* 4. Same-origin and method rules on the API */
-const noOrigin = await go('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"path":"/","device":"desktop"}' });
-blocked(noOrigin) ? add('PASS', 'a POST with no Origin is refused', `status ${noOrigin.status}`) : add('FAIL', 'a POST with no Origin is refused', `status ${noOrigin.status}`);
-const foreign = await go('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: '{"path":"/","device":"desktop"}' });
-blocked(foreign) ? add('PASS', 'a POST from another origin is refused', `status ${foreign.status}`) : add('FAIL', 'a POST from another origin is refused', `status ${foreign.status}`);
-const put = await go('/api/hit', { method: 'PUT' });
-blocked(put) ? add('PASS', 'an unexpected method is refused', `status ${put.status}`) : add('FAIL', 'an unexpected method is refused', `status ${put.status}`);
-const big = await go('/api/verify', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, 'content-length': '999999' }, body: '{}' });
-blocked(big) ? add('PASS', 'an oversized body is refused', `status ${big.status}`) : add('WARN', 'an oversized body is refused', `status ${big.status}`);
-const sky = await go('/api/sky');
-blocked(sky) ? add('PASS', 'the assistant route refuses a plain GET', `status ${sky.status}`) : add('FAIL', 'the assistant route refuses a plain GET', `status ${sky.status}`);
-const admin = await go('/api/admin-user', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: '{"user":"00000000-0000-0000-0000-000000000000","action":"sign_out"}' });
-[401, 403, 429].includes(admin.status) ? add('PASS', 'the admin route refuses a caller with no token', `status ${admin.status}`) : add('FAIL', 'the admin route refuses a caller with no token', `status ${admin.status}`);
-
-/* 5. Health, which says whether the layer is configured */
+/* 2. Health first: the checks below get this client banned, and a banned client cannot ask. */
 const hh = await go('/api/health');
 if (hh.status === 200) {
   try {
@@ -83,6 +56,41 @@ if (hh.status === 200) {
     j.ok === true ? add('PASS', 'the health check reports ok') : add('WARN', 'the health check reports ok', 'status "degraded": a layer is weakened. Read it with the health token, or in /admin/security.');
   } catch { add('WARN', 'the health check returns JSON'); }
 } else add('FAIL', 'the health check answers', `status ${hh.status}`);
+
+/* 3. Three attacks while this client is still unbanned, so each answer comes from the rule itself. The first two use
+      the tricks that once got through: a doubled slash, and a large body (30 November 2026). */
+const hit = { method: 'POST', body: '{"path":"/","device":"desktop"}' };
+const foreign = await go('//api/hit', { ...hit, headers: { 'content-type': 'application/json', origin: 'https://evil.example' } });
+blocked(foreign) ? add('PASS', 'a POST from another origin is refused, even oddly spelled', `status ${foreign.status}`) : add('FAIL', 'a POST from another origin is refused, even oddly spelled', `status ${foreign.status}`);
+const big = await go('/api/verify', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ code: 'x'.repeat(200000) }) });
+blocked(big) ? add('PASS', 'an oversized body is refused', `status ${big.status}`) : add('FAIL', 'an oversized body is refused', `status ${big.status}`);
+const inj = await go("/api/health?q=' or 1=1--");
+blocked(inj) ? add('PASS', 'an injection payload in the query is refused', `status ${inj.status}`) : add('FAIL', 'an injection payload in the query is refused', `status ${inj.status}`);
+
+/* 4. Three strikes: the client should now be banned. A warning only, because Cloudflare may answer the next request
+      from a copy of the Worker that has not yet heard of the ban. */
+const after = await go('/api/health');
+after.status === 429 ? add('PASS', 'a repeat offender is banned', 'status 429') : add('WARN', 'a repeat offender is banned', `status ${after.status}`);
+
+/* 5. The rest. A 429 here is the ban doing its work, so these confirm refusal, not which rule refused. */
+const xss = await go('/api/health?q=<script>alert(1)</script>');
+blocked(xss) ? add('PASS', 'a script payload in the query is refused', `status ${xss.status}`) : add('FAIL', 'a script payload in the query is refused', `status ${xss.status}`);
+const trav = await go('/api/health/..%2f..%2fetc%2fpasswd');
+blocked(trav) ? add('PASS', 'path traversal is refused', `status ${trav.status}`) : add('FAIL', 'path traversal is refused', `status ${trav.status}`);
+const tool = await go('/api/health', { headers: { 'user-agent': 'sqlmap/1.7' } });
+blocked(tool) ? add('PASS', 'a known attack tool is refused', `status ${tool.status}`) : add('FAIL', 'a known attack tool is refused', `status ${tool.status}`);
+const noOrigin = await go('/api/hit', { ...hit, headers: { 'content-type': 'application/json' } });
+blocked(noOrigin) ? add('PASS', 'a POST with no Origin is refused', `status ${noOrigin.status}`) : add('FAIL', 'a POST with no Origin is refused', `status ${noOrigin.status}`);
+const put = await go('/api/hit', { method: 'PUT' });
+blocked(put) ? add('PASS', 'an unexpected method is refused', `status ${put.status}`) : add('FAIL', 'an unexpected method is refused', `status ${put.status}`);
+const sky = await go('/api/sky');
+blocked(sky) ? add('PASS', 'the assistant route refuses a plain GET', `status ${sky.status}`) : add('FAIL', 'the assistant route refuses a plain GET', `status ${sky.status}`);
+const admin = await go('/api/admin-user', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: '{"user":"00000000-0000-0000-0000-000000000000","action":"sign_out"}' });
+[401, 403, 429].includes(admin.status) ? add('PASS', 'the admin route refuses a caller with no token', `status ${admin.status}`) : add('FAIL', 'the admin route refuses a caller with no token', `status ${admin.status}`);
+for (const p of ['/.env', '/.git/config', '/wp-login.php', '/phpmyadmin/', '/server-status']) {
+  const r = await go(p);
+  r.status === 200 ? add('FAIL', `${p} is not served`, 'returned 200') : add('PASS', `${p} is not served`, `status ${r.status}`);
+}
 
 /* 6. Optional burst */
 if (stress) {
