@@ -18,7 +18,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "12",
     "@astrojs/mdx": "^4.0.0",
-    "@astrojs/react": "^4.0.0",
+    "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.3",
     "@supabase/supabase-js": "^2.45.0",
     "astro": "^5.0.0",
