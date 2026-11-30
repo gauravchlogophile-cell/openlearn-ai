@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isConfigured, supabase } from '../lib/supabase';
 import { syncNow } from '../lib/sync';
+import { safeReturnPath } from '../lib/return-path.js';
 import { summary } from '../lib/progress-store';
 
 /** Account & sync surface. Honest about modes:
@@ -55,14 +56,10 @@ export default function AccountPanel() {
    *  returning to /account left the one person entitled to be there with no
    *  way onward.
    *
-   *  Only a same-origin path is honoured, and it must start with a single
-   *  slash. `//evil.example` is a protocol-relative URL that browsers treat as
-   *  another origin, so the second character is checked too: an open redirect
-   *  on a sign-in flow is how a phishing page borrows a real domain's
-   *  credibility. */
+   *  Only a page on this site is honoured: see safeReturnPath for why a check on
+   *  the first two characters was not enough. */
   function returnPath(): string {
-    const raw = new URLSearchParams(location.search).get('next');
-    return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/account';
+    return safeReturnPath(new URLSearchParams(location.search).get('next'), location.origin);
   }
 
   async function oauth(provider: 'google' | 'github') {

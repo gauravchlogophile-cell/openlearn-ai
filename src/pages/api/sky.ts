@@ -357,7 +357,7 @@ async function recordedMode(locals: any): Promise<string | null> {
   } catch { return null; }
 }
 
-export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   // 1. Off means off. Checked here as well as in the page, so a flag flipped
   //    in devtools gets a 503 rather than an answer.
   if (SKY_MODE === 'off') {
@@ -659,7 +659,9 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
   }
 
   // 6. Rate limit before retrieval, and before any provider call.
-  const ip = clientAddress ?? 'unknown';
+  /* The keyed one-way hash from the security layer, not the address: the KV entry used to hold a raw
+     address for an hour, which the privacy page did not say. */
+  const ip = (locals as any)?.security?.client ?? 'unknown';
   if (!(await rateLimit(env, `ip:${ip}`, SKY_LIMITS.maxPerIpPerHour))) {
     return json({ error: 'rate_limited', message: 'Too many questions for now. Try again shortly.' }, 429);
   }

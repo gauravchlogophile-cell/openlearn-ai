@@ -1,0 +1,11 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import AdminGate from '../../components/AdminGate.tsx';
+import AdminSecurity from '../../components/AdminSecurity.tsx';
+---
+<Admin title="Security — Lrnon admin" heading="Security"
+  description="The security layer live: mode, incidents with their diagnosis, events, and what is waiting on the owner.">
+  <AdminGate client:load>
+    <AdminSecurity client:load />
+  </AdminGate>
+</Admin>

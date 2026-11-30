@@ -1,0 +1,2199 @@
+{
+  "$comment": [
+    "Lrnon's cyber-security controls and threat matrix, as data.",
+    "",
+    "Every control says what it is, which layer holds it, what kind it is, where it stands, and WHERE THE EVIDENCE IS.",
+    "scripts/security-matrix.mjs checks every 'implemented' control against the repository (the file exists, the pattern is in it,",
+    "or the forbidden pattern is absent), so this file cannot claim something the code does not do. docs/security/controls-matrix.md",
+    "is generated from it and the build fails if the two disagree.",
+    "",
+    "status: implemented     in the repository, with evidence this file checks",
+    "        platform        provided by Cloudflare, Supabase or GitHub with nothing for us to do; the note says what we rely on",
+    "        owner-action    needs a setting only the account owner can change (docs/security/owner-checklist.md); not yet confirmed",
+    "        partial         part is built, part is not; the note says which",
+    "        planned         not built; here so it is visible rather than assumed",
+    "kind:   preventive | detective | responsive | governance",
+    "Mappings are to OWASP Top 10 (2021), NIST CSF 2.0 functions and OWASP ASVS 4.0 chapters. They are guides to coverage, not a certification."
+  ],
+  "controls": [
+    {
+      "id": "IA-01",
+      "domain": "Identity and access",
+      "title": "Role model with least privilege",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Owner, admin, sub-admin and volunteer roles, each scoped to a named function; an admin proposes deletions and only an owner executes them.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0004_admin_roles.sql",
+          "pattern": "grant_role"
+        },
+        {
+          "file": "supabase/migrations/0018_volunteer_desk.sql",
+          "pattern": "volunteer roles only"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "IA-02",
+      "domain": "Identity and access",
+      "title": "Row-level security on every table",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Every table in the public schema has row-level security on; the browser's key can read only what a policy allows, and writes go through functions that re-check the caller.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "enable row level security"
+        },
+        {
+          "file": "supabase/tests/0008_sections_logins_analytics.sql",
+          "pattern": "relrowsecurity"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "IA-03",
+      "domain": "Identity and access",
+      "title": "Time-boxed grants",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "A role can carry an end date and stops working on it by itself; volunteer roles must end within a year.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0004_admin_roles.sql",
+          "pattern": "expires_at"
+        },
+        {
+          "file": "supabase/migrations/0018_volunteer_desk.sql",
+          "pattern": "366 days"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "IA-04",
+      "domain": "Identity and access",
+      "title": "Two-owner rule",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "A single owner cannot appoint another; a second owner must confirm, and the last owner cannot be removed.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0004_admin_roles.sql",
+          "pattern": "confirm_owner"
+        }
+      ],
+      "note": "Only one owner exists today, so the rule cannot yet be exercised. See owner-checklist.",
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.RR",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "IA-05",
+      "domain": "Identity and access",
+      "title": "Append-only audit log",
+      "kind": "detective",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Every role change and admin action is recorded with the actor and a reason, and nobody, an owner included, can edit or delete a row.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0004_admin_roles.sql",
+          "pattern": "revoke insert, update, delete on public.admin_audit"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.CM",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "IA-06",
+      "domain": "Identity and access",
+      "title": "No self-promotion; narrow volunteer grants",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Nobody can give a role to themselves, and an admin can give only the four volunteer roles, with a stated purpose.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0018_volunteer_desk.sql",
+          "pattern": "cannot give a role to yourself"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "IA-07",
+      "domain": "Identity and access",
+      "title": "Account suspension and global sign-out",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "An admin can suspend an account, which also signs it out everywhere; owners cannot be suspended and admins only by an owner.",
+      "evidence": [
+        {
+          "file": "src/pages/api/admin-user.ts",
+          "pattern": "ban_duration"
+        }
+      ],
+      "maps": {
+        "owasp": "A07",
+        "nist": "RS.MI",
+        "asvs": "V3"
+      }
+    },
+    {
+      "id": "IA-08",
+      "domain": "Identity and access",
+      "title": "Two-step verification on every privileged account",
+      "kind": "preventive",
+      "layer": "accounts",
+      "status": "owner-action",
+      "what": "Two-step verification on the Google, GitHub, Supabase and Cloudflare accounts that can change the site, using an authenticator app or a security key.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Two-step verification"
+        }
+      ],
+      "note": "The strongest single control against account takeover, and one only the account holder can switch on. Not confirmed.",
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.AA",
+        "asvs": "V2"
+      }
+    },
+    {
+      "id": "IA-09",
+      "domain": "Identity and access",
+      "title": "No passwords held",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Sign-in is by an emailed link or a Google or GitHub account, so there is no Lrnon password to steal or reuse.",
+      "evidence": [
+        {
+          "file": "src/pages/privacy.astro",
+          "pattern": "don't store passwords"
+        }
+      ],
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.AA",
+        "asvs": "V2"
+      }
+    },
+    {
+      "id": "IA-10",
+      "domain": "Identity and access",
+      "title": "Short sessions and refresh-token rotation",
+      "kind": "preventive",
+      "layer": "platform",
+      "status": "owner-action",
+      "what": "Supabase's JWT expiry, refresh-token rotation and re-use detection set to strict values.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "refresh token"
+        }
+      ],
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.AA",
+        "asvs": "V3"
+      }
+    },
+    {
+      "id": "IA-11",
+      "domain": "Identity and access",
+      "title": "Auth-endpoint abuse limits and CAPTCHA",
+      "kind": "preventive",
+      "layer": "platform",
+      "status": "owner-action",
+      "what": "Supabase Auth's own rate limits tightened and CAPTCHA protection switched on, so scripted sign-ups and email floods are stopped where the sign-in happens.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "CAPTCHA"
+        }
+      ],
+      "note": "Sign-in does not pass through Lrnon's Worker, so only Supabase's settings can limit it.",
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.AA",
+        "asvs": "V2"
+      }
+    },
+    {
+      "id": "AP-01",
+      "domain": "Application",
+      "title": "Strict Content-Security-Policy",
+      "kind": "preventive",
+      "layer": "edge headers",
+      "status": "implemented",
+      "what": "Scripts may come only from Lrnon itself or a hash of a script Lrnon wrote; nothing else, including inline script, runs.",
+      "evidence": [
+        {
+          "file": "scripts/generate-headers.mjs",
+          "pattern": "script-src"
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "AP-02",
+      "domain": "Application",
+      "title": "CSP violation reports become security events",
+      "kind": "detective",
+      "layer": "application",
+      "status": "implemented",
+      "what": "A browser that blocks something under the policy reports it, and enough reports open an incident.",
+      "evidence": [
+        {
+          "file": "src/pages/api/csp-report.ts",
+          "pattern": "class: 'csp'"
+        },
+        {
+          "file": "scripts/generate-headers.mjs",
+          "pattern": "report-uri /api/csp-report"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.AE",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "AP-03",
+      "domain": "Application",
+      "title": "Same-origin enforcement on state-changing requests",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "A POST to the API is refused unless its Origin matches the host, so another website cannot make a visitor's browser act on Lrnon.",
+      "evidence": [
+        {
+          "file": "src/lib/security/guard.js",
+          "pattern": "bad_origin"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.PS",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "AP-04",
+      "domain": "Application",
+      "title": "Request guard: probes, injection payloads, attack tools",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Requests for files Lrnon does not have, carrying SQL, script, template, command or traversal payloads, or sent by known attack tools are refused before a route runs, and count toward an automatic ban.",
+      "evidence": [
+        {
+          "file": "src/lib/security/guard.js",
+          "pattern": "INJECTION"
+        },
+        {
+          "file": "src/middleware.ts",
+          "pattern": "inspect\\("
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "AP-05",
+      "domain": "Application",
+      "title": "Body, URL and header size limits",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Each route reads only as many bytes as it needs; larger requests are refused before they are parsed.",
+      "evidence": [
+        {
+          "file": "src/lib/security/policy.js",
+          "pattern": "BODY_LIMITS"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V13"
+      }
+    },
+    {
+      "id": "AP-06",
+      "domain": "Application",
+      "title": "Output encoded by the framework; no raw HTML injection",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "The site never builds HTML from text: React and Astro escape output, and no code uses innerHTML, dangerouslySetInnerHTML or set:html.",
+      "evidence": [
+        {
+          "absent": "dangerouslySetInnerHTML|set:html|\\.innerHTML\\s*=",
+          "dir": "src",
+          "ext": [
+            ".ts",
+            ".tsx",
+            ".astro",
+            ".js"
+          ]
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "AP-07",
+      "domain": "Application",
+      "title": "Typed parameters; no SQL built from request text",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "The browser reaches the database only through typed PostgREST calls and functions with typed parameters, never through a string of SQL assembled from input.",
+      "evidence": [
+        {
+          "absent": "\\.query\\(|sql`|execute\\(\\s*['\"`]",
+          "dir": "src",
+          "ext": [
+            ".ts",
+            ".tsx",
+            ".astro"
+          ]
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "AP-08",
+      "domain": "Application",
+      "title": "Definer functions pin their search path",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Every function that runs with elevated rights fixes its search path, which closes a classic privilege-escalation route.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "set search_path = public"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.PS",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "AP-09",
+      "domain": "Application",
+      "title": "Server secrets never reach the browser",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "The service-role key is a Worker runtime secret used only by server routes; no component or client library mentions it.",
+      "evidence": [
+        {
+          "absent": "SERVICE_ROLE",
+          "dir": "src/components",
+          "ext": [
+            ".ts",
+            ".tsx"
+          ]
+        },
+        {
+          "absent": "SERVICE_ROLE",
+          "dir": "src/layouts",
+          "ext": [
+            ".astro"
+          ]
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V6"
+      }
+    },
+    {
+      "id": "AP-10",
+      "domain": "Application",
+      "title": "Outbound requests limited to public hosts",
+      "kind": "preventive",
+      "layer": "platform",
+      "status": "implemented",
+      "what": "The Worker is configured so its fetch calls cannot reach private network addresses, which closes server-side request forgery.",
+      "evidence": [
+        {
+          "file": "wrangler.jsonc",
+          "pattern": "global_fetch_strictly_public"
+        }
+      ],
+      "maps": {
+        "owasp": "A10",
+        "nist": "PR.PS",
+        "asvs": "V12"
+      }
+    },
+    {
+      "id": "AP-11",
+      "domain": "Application",
+      "title": "Prompt-injection defences on Sky",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Questions are screened and refused when out of scope or injecting, retrieved text is treated as data, and a standing corpus of attacks is run against the assembly.",
+      "evidence": [
+        {
+          "file": "src/lib/sky-guard.js",
+          "pattern": "export"
+        },
+        {
+          "file": "security/injection-corpus.json",
+          "pattern": "."
+        },
+        {
+          "file": "scripts/test-sky-injection.mjs",
+          "pattern": "corpus"
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "AP-12",
+      "domain": "Application",
+      "title": "Anti-automation on the route that costs money",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Sky has the tightest limit of any route, a per-address hourly cap, and a daily spend cap enforced in Postgres under a row lock.",
+      "evidence": [
+        {
+          "file": "src/lib/security/policy.js",
+          "pattern": "sky:"
+        },
+        {
+          "file": "supabase/migrations/0013_sky_budget.sql",
+          "pattern": "sky_reserve"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "AP-13",
+      "domain": "Application",
+      "title": "Framing, sniffing, referrer and device-permission headers",
+      "kind": "preventive",
+      "layer": "edge headers",
+      "status": "implemented",
+      "what": "The site cannot be framed, browsers do not guess content types, referrers are trimmed, and camera, microphone, location and similar are denied.",
+      "evidence": [
+        {
+          "file": "scripts/generate-headers.mjs",
+          "pattern": "X-Frame-Options: DENY"
+        },
+        {
+          "file": "scripts/generate-headers.mjs",
+          "pattern": "Permissions-Policy"
+        }
+      ],
+      "maps": {
+        "owasp": "A05",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "AP-14",
+      "domain": "Application",
+      "title": "No third-party scripts",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "No advertising network, analytics vendor or CDN script runs on the site; the policy forbids it and a test checks the source.",
+      "evidence": [
+        {
+          "file": "scripts/test-funding.mjs",
+          "pattern": "advertising-network"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "AP-15",
+      "domain": "Application",
+      "title": "Generic errors",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "partial",
+      "what": "Security refusals return a short, uniform answer and a probe gets a plain 404. Older routes still return field-specific errors in places, which is acceptable for validation but not for security decisions.",
+      "evidence": [
+        {
+          "file": "src/middleware.ts",
+          "pattern": "Not found"
+        }
+      ],
+      "maps": {
+        "owasp": "A05",
+        "nist": "PR.PS",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "AP-16",
+      "domain": "Application",
+      "title": "Shape validation before work",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "A route checks the shape of its input (for example a certificate code's alphabet) before any database call.",
+      "evidence": [
+        {
+          "file": "src/pages/api/verify.ts",
+          "pattern": "CODE_PATTERN"
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "AP-17",
+      "domain": "Application",
+      "title": "No open redirect on sign-in",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "The page to return to after signing in must be on this site; tricks that browsers rewrite into another address are refused.",
+      "evidence": [
+        {
+          "file": "src/lib/return-path.js",
+          "pattern": "safeReturnPath"
+        },
+        {
+          "file": "src/components/AccountPanel.tsx",
+          "pattern": "safeReturnPath\\("
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.PS",
+        "asvs": "V5"
+      }
+    },
+    {
+      "id": "NE-01",
+      "domain": "Network and edge",
+      "title": "HTTP Strict Transport Security",
+      "kind": "preventive",
+      "layer": "edge headers",
+      "status": "implemented",
+      "what": "Browsers are told to use HTTPS only, for six months, so a downgrade or a hostile network cannot strip the encryption.",
+      "evidence": [
+        {
+          "file": "scripts/generate-headers.mjs",
+          "pattern": "Strict-Transport-Security"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V9"
+      }
+    },
+    {
+      "id": "NE-02",
+      "domain": "Network and edge",
+      "title": "TLS 1.2 minimum, Always Use HTTPS, automatic rewrites",
+      "kind": "preventive",
+      "layer": "edge",
+      "status": "owner-action",
+      "what": "Cloudflare's SSL mode set to Full (strict), minimum TLS 1.2, Always Use HTTPS on.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Full \\(strict\\)"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V9"
+      },
+      "note": "Tested 30 November 2026: NOT yet on. The site answered over plain HTTP without redirecting, and accepted the old TLS 1.0 and 1.1."
+    },
+    {
+      "id": "NE-03",
+      "domain": "Network and edge",
+      "title": "Web application firewall with managed rules",
+      "kind": "preventive",
+      "layer": "edge",
+      "status": "owner-action",
+      "what": "Cloudflare's managed rulesets and the free managed rules switched on, in block or challenge mode.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Managed rules"
+        }
+      ],
+      "note": "Tested 30 November 2026: attack-tool traffic is turned away at the edge, but injection text sent to a static page was not challenged (harmless there, as static pages run no code with it).",
+      "maps": {
+        "owasp": "A05",
+        "nist": "PR.PS",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "NE-04",
+      "domain": "Network and edge",
+      "title": "Edge rate-limiting rules",
+      "kind": "preventive",
+      "layer": "edge",
+      "status": "owner-action",
+      "what": "A Cloudflare rate-limiting rule on /api/* and a more generous one for the whole site, applied before the Worker runs.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Rate limiting rule"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "NE-05",
+      "domain": "Network and edge",
+      "title": "Bot Fight Mode and challenge for suspicious traffic",
+      "kind": "preventive",
+      "layer": "edge",
+      "status": "owner-action",
+      "what": "Cloudflare's bot protection on, verified good bots allowed, and a managed challenge for the sign-in pages.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Bot Fight Mode"
+        }
+      ],
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.PS",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "NE-06",
+      "domain": "Network and edge",
+      "title": "Volumetric DDoS protection",
+      "kind": "preventive",
+      "layer": "platform",
+      "status": "platform",
+      "what": "Cloudflare absorbs network and application floods automatically on every plan.",
+      "note": "Relied on, not configured. Under Attack mode is the manual escalation (owner-checklist).",
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "NE-07",
+      "domain": "Network and edge",
+      "title": "Three-layer rate limiting in the Worker",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Per-route limits per client, enforced by an exact per-instance window and Cloudflare's shared counter; routes that guard money or identity refuse when the counter fails.",
+      "evidence": [
+        {
+          "file": "src/lib/security/limiter.js",
+          "pattern": "checkRate"
+        },
+        {
+          "file": "wrangler.jsonc",
+          "pattern": "RL_STRICT"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "NE-08",
+      "domain": "Network and edge",
+      "title": "Automatic bans that lengthen on repeat",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Three violations in ten minutes earn a five-minute ban; repeat offenders get an hour, then a day. Bans are shared across instances.",
+      "evidence": [
+        {
+          "file": "src/lib/security/policy.js",
+          "pattern": "BAN_LADDER_S"
+        },
+        {
+          "file": "src/lib/security/limiter.js",
+          "pattern": "addStrike"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "RS.MI",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "NE-09",
+      "domain": "Network and edge",
+      "title": "Security modes: normal, elevated, lockdown",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Elevated halves every limit; lockdown refuses the API except health and admin. The system raises itself to elevated for a limited time; only an owner can lock down.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "security_auto_mode"
+        },
+        {
+          "file": "src/middleware.ts",
+          "pattern": "LOCKDOWN_ALLOWS"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "RS.MI",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "NE-10",
+      "domain": "Network and edge",
+      "title": "Domain and DNS protection",
+      "kind": "preventive",
+      "layer": "registrar",
+      "status": "owner-action",
+      "what": "Registrar lock, DNSSEC, CAA records, and two-step verification on the registrar, so the domain cannot be moved or pointed elsewhere.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "DNSSEC"
+        }
+      ],
+      "maps": {
+        "owasp": "A05",
+        "nist": "PR.AA",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "NE-11",
+      "domain": "Network and edge",
+      "title": "Crawler and AI-agent policy",
+      "kind": "governance",
+      "layer": "edge",
+      "status": "partial",
+      "what": "robots.txt keeps crawlers out of account and admin pages. Lrnon's lessons are open content (CC BY-SA), so reading them by machine is allowed; abuse of the API is limited whoever sends it. Whether to block named AI crawlers is a policy choice not yet made.",
+      "evidence": [
+        {
+          "file": "public/robots.txt",
+          "pattern": "Disallow: /admin"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.PO",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "NE-12",
+      "domain": "Network and edge",
+      "title": "Protection against forged email from lrnon.org (SPF, DKIM, DMARC)",
+      "kind": "preventive",
+      "layer": "registrar",
+      "status": "owner-action",
+      "what": "DNS records that let other mail systems reject messages pretending to come from lrnon.org.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "DMARC"
+        }
+      ],
+      "note": "Tested 30 November 2026: DKIM is published; SPF and DMARC are missing, so a forged @lrnon.org email would not be rejected.",
+      "maps": {
+        "owasp": "A07",
+        "nist": "PR.PS",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "DP-01",
+      "domain": "Data protection",
+      "title": "Data minimisation: no cookies, no stored addresses",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "The site sets no cookies; page counts hold no identifier; security events hold a one-way hash, never an address, token, User-Agent, query string or body.",
+      "evidence": [
+        {
+          "file": "src/lib/security/events.js",
+          "pattern": "ALLOWED"
+        },
+        {
+          "file": "src/pages/api/hit.ts",
+          "pattern": "does not read, hash or store the IP"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V8"
+      }
+    },
+    {
+      "id": "DP-02",
+      "domain": "Data protection",
+      "title": "Keyed, daily-rotating client handles",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Repeat behaviour is tracked with a salted hash that changes every UTC day, so it cannot follow a person from one day to the next.",
+      "evidence": [
+        {
+          "file": "src/lib/security/events.js",
+          "pattern": "clientKey"
+        }
+      ],
+      "note": "Needs the SECURITY_SALT secret; the health check reports when the default is in use.",
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V8"
+      }
+    },
+    {
+      "id": "DP-03",
+      "domain": "Data protection",
+      "title": "Retention enforced by deletion",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Security events are deleted after 30 days and sign-in records after 24 months, by the database and not by a promise.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "interval '30 days'"
+        },
+        {
+          "file": "supabase/migrations/0017_sections_logins_analytics.sql",
+          "pattern": "purge_old_logins"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V8"
+      }
+    },
+    {
+      "id": "DP-04",
+      "domain": "Data protection",
+      "title": "Encryption in transit and at rest",
+      "kind": "preventive",
+      "layer": "platform",
+      "status": "platform",
+      "what": "TLS between browser and Cloudflare and Supabase; Supabase encrypts the database and its backups at rest.",
+      "note": "Relied on. The provider's attestations are the evidence.",
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V6"
+      }
+    },
+    {
+      "id": "DP-05",
+      "domain": "Data protection",
+      "title": "Backups and point-in-time recovery",
+      "kind": "responsive",
+      "layer": "platform",
+      "status": "owner-action",
+      "what": "Daily backups confirmed on the Supabase plan, point-in-time recovery switched on if the plan allows, and a restore actually tried.",
+      "evidence": [
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "point-in-time"
+        }
+      ],
+      "maps": {
+        "owasp": "A05",
+        "nist": "RC.RP",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "DP-06",
+      "domain": "Data protection",
+      "title": "Secrets kept out of the repository",
+      "kind": "preventive",
+      "layer": "process",
+      "status": "implemented",
+      "what": "Keys are Cloudflare runtime secrets or GitHub secrets; environment files are ignored; a scanner runs in CI on every push and on a schedule.",
+      "evidence": [
+        {
+          "file": ".gitignore",
+          "pattern": "\\.env"
+        },
+        {
+          "file": "scripts/scan-secrets.mjs",
+          "pattern": "eyJ"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V6"
+      }
+    },
+    {
+      "id": "DP-07",
+      "domain": "Data protection",
+      "title": "Child-safety design",
+      "kind": "preventive",
+      "layer": "design",
+      "status": "implemented",
+      "what": "Generated display names, no private messaging anywhere, guardian consent for under-18 accounts, rooms closed until a named safeguarding owner and deputy exist, and one-click reporting without an account.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0007_rooms_and_doubts.sql",
+          "pattern": "rooms_open"
+        },
+        {
+          "file": "src/pages/safeguarding.astro",
+          "pattern": "private"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.OC",
+        "asvs": "V8"
+      }
+    },
+    {
+      "id": "DP-08",
+      "domain": "Data protection",
+      "title": "Certificate lookup protected from enumeration",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Verification answers only through the guarded route, a name needs the holder's initials, three wrong tries cool a code, and the database functions are not callable directly.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "revoke execute on function public.reveal_credential"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "DP-09",
+      "domain": "Data protection",
+      "title": "Access, export and deletion on request",
+      "kind": "governance",
+      "layer": "process",
+      "status": "partial",
+      "what": "Account deletion removes profile, progress and roles; export is handled on request, not by a button.",
+      "evidence": [
+        {
+          "file": "src/pages/privacy.astro",
+          "pattern": "Delete it"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.PO",
+        "asvs": "V8"
+      }
+    },
+    {
+      "id": "DP-10",
+      "domain": "Data protection",
+      "title": "Public API surface audited and narrowed",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Functions and table privileges reachable by the public key were audited; those nobody needs (a trigger function, credential lookups, write and truncate rights) were revoked.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "revoke insert, update, delete, truncate, references, trigger on all tables"
+        }
+      ],
+      "maps": {
+        "owasp": "A01",
+        "nist": "PR.AA",
+        "asvs": "V4"
+      }
+    },
+    {
+      "id": "MR-01",
+      "domain": "Monitoring and response",
+      "title": "Security events with no personal data",
+      "kind": "detective",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Every refusal, ban and violation is recorded with the route, rule, country and a hashed handle, coalesced so a flood cannot become a write flood.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "security_events"
+        },
+        {
+          "file": "src/lib/security/events.js",
+          "pattern": "createBuffer"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.CM",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-02",
+      "domain": "Monitoring and response",
+      "title": "Incidents open themselves, with a diagnosis",
+      "kind": "detective",
+      "layer": "application",
+      "status": "implemented",
+      "what": "When events of a class cross a threshold, an incident is opened with what is probably happening, why, what to check first and where, and what the system already did.",
+      "evidence": [
+        {
+          "file": "src/lib/security/incident.js",
+          "pattern": "PLAYBOOKS"
+        },
+        {
+          "file": "src/lib/security/runtime.ts",
+          "pattern": "security_open_incident"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.AE",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-03",
+      "domain": "Monitoring and response",
+      "title": "Automatic, time-limited mitigation",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "On a high-severity incident the guard raises itself to elevated for 30 minutes and says so in the incident. It never goes further on its own.",
+      "evidence": [
+        {
+          "file": "src/lib/security/runtime.ts",
+          "pattern": "security_auto_mode"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "RS.MI",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-04",
+      "domain": "Monitoring and response",
+      "title": "Alert to a person",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "owner-action",
+      "what": "A new incident posts to a webhook (Slack, Discord or an email gateway) when ALERT_WEBHOOK_URL is set. The code is built; the address is the owner's to provide.",
+      "evidence": [
+        {
+          "file": "src/lib/security/runtime.ts",
+          "pattern": "ALERT_WEBHOOK_URL"
+        }
+      ],
+      "note": "Until it is set, incidents are visible only in /admin/security and in the GitHub issue the watch workflow keeps.",
+      "maps": {
+        "owasp": "A09",
+        "nist": "RS.CO",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-05",
+      "domain": "Monitoring and response",
+      "title": "Health endpoint probed on a schedule",
+      "kind": "detective",
+      "layer": "application",
+      "status": "implemented",
+      "what": "/api/health reports whether the site and its security layer are configured; a workflow calls it every six hours.",
+      "evidence": [
+        {
+          "file": "src/pages/api/health.ts",
+          "pattern": "degraded"
+        },
+        {
+          "file": ".github/workflows/security-watch.yml",
+          "pattern": "api/health"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.CM",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-06",
+      "domain": "Monitoring and response",
+      "title": "Security console for staff",
+      "kind": "detective",
+      "layer": "application",
+      "status": "implemented",
+      "what": "/admin/security shows the mode, open incidents with their diagnosis, events by class, route and country, and lets an admin acknowledge an incident or change the mode.",
+      "evidence": [
+        {
+          "file": "src/components/AdminSecurity.tsx",
+          "pattern": "admin_security_overview"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.AE",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-07",
+      "domain": "Monitoring and response",
+      "title": "Platform request logs and traces",
+      "kind": "detective",
+      "layer": "platform",
+      "status": "implemented",
+      "what": "Cloudflare Workers observability is on, so request logs and errors are available for investigation.",
+      "evidence": [
+        {
+          "file": "wrangler.jsonc",
+          "pattern": "observability"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "DE.CM",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-08",
+      "domain": "Monitoring and response",
+      "title": "Incident runbooks",
+      "kind": "responsive",
+      "layer": "process",
+      "status": "implemented",
+      "what": "A written first-hour procedure for each class of incident and for a suspected breach.",
+      "evidence": [
+        {
+          "file": "docs/security/runbooks.md",
+          "pattern": "breach"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "RS.MA",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "MR-09",
+      "domain": "Monitoring and response",
+      "title": "Scheduled security watch that files its own issue",
+      "kind": "detective",
+      "layer": "process",
+      "status": "implemented",
+      "what": "Every six hours and on every push to main: dependency audit, secret scan, header and guard probe of production, health check. A failure opens or refreshes one issue.",
+      "evidence": [
+        {
+          "file": ".github/workflows/security-watch.yml",
+          "pattern": "cron"
+        },
+        {
+          "file": "scripts/probe-security.mjs",
+          "pattern": "Content-Security-Policy"
+        }
+      ],
+      "maps": {
+        "owasp": "A06",
+        "nist": "DE.CM",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "MR-10",
+      "domain": "Monitoring and response",
+      "title": "Post-incident review",
+      "kind": "governance",
+      "layer": "process",
+      "status": "implemented",
+      "what": "Each resolved incident gets a note, and a real one gets a short written review that changes a control or a test.",
+      "evidence": [
+        {
+          "file": "docs/security/runbooks.md",
+          "pattern": "After every real incident"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "RS.IM",
+        "asvs": "V7"
+      }
+    },
+    {
+      "id": "SC-01",
+      "domain": "Supply chain and development",
+      "title": "Automated dependency updates",
+      "kind": "preventive",
+      "layer": "ci",
+      "status": "partial",
+      "what": "Dependabot proposes updates for npm packages and GitHub Actions, weekly, with security updates immediately.",
+      "evidence": [
+        {
+          "file": ".github/dependabot.yml",
+          "pattern": "npm"
+        }
+      ],
+      "maps": {
+        "owasp": "A06",
+        "nist": "ID.RA",
+        "asvs": "V14"
+      },
+      "note": "Weekly update proposals are configured in the repository. GitHub Dependabot alerts and security updates were OFF when checked on 30 November 2026: an owner setting."
+    },
+    {
+      "id": "SC-02",
+      "domain": "Supply chain and development",
+      "title": "Known-vulnerability audit of dependencies",
+      "kind": "detective",
+      "layer": "ci",
+      "status": "implemented",
+      "what": "npm audit runs on every push and on a schedule and fails on high or critical findings in production dependencies.",
+      "evidence": [
+        {
+          "file": ".github/workflows/security-watch.yml",
+          "pattern": "npm audit"
+        }
+      ],
+      "maps": {
+        "owasp": "A06",
+        "nist": "ID.RA",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "SC-03",
+      "domain": "Supply chain and development",
+      "title": "Static analysis of the code (CodeQL)",
+      "kind": "detective",
+      "layer": "ci",
+      "status": "implemented",
+      "what": "GitHub's CodeQL scans the JavaScript and TypeScript on every push and weekly.",
+      "evidence": [
+        {
+          "file": ".github/workflows/codeql.yml",
+          "pattern": "codeql"
+        }
+      ],
+      "maps": {
+        "owasp": "A03",
+        "nist": "ID.RA",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "SC-04",
+      "domain": "Supply chain and development",
+      "title": "Secret scanning and push protection",
+      "kind": "preventive",
+      "layer": "ci",
+      "status": "implemented",
+      "what": "GitHub secret scanning and push protection stop a key before it is pushed; our own scanner runs in CI as a second net.",
+      "evidence": [
+        {
+          "file": "scripts/scan-secrets.mjs",
+          "pattern": "scan"
+        },
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "push protection"
+        }
+      ],
+      "maps": {
+        "owasp": "A02",
+        "nist": "PR.DS",
+        "asvs": "V6"
+      },
+      "note": "Both GitHub settings confirmed switched on, 30 November 2026. The full history (152 commits) was scanned that day: nothing found."
+    },
+    {
+      "id": "SC-05",
+      "domain": "Supply chain and development",
+      "title": "Tests gate every change",
+      "kind": "preventive",
+      "layer": "ci",
+      "status": "partial",
+      "what": "CI runs the whole suite, typecheck and build on every push and pull request. Making that a required check, with review before merge, is a branch-protection setting for the owner.",
+      "evidence": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "pattern": "npm test"
+        },
+        {
+          "file": "docs/security/owner-checklist.md",
+          "pattern": "Branch protection"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      },
+      "note": "Checked 30 November 2026: a ruleset blocks force-pushes and deletion of main, but does not require the CI checks or a review before a change reaches it."
+    },
+    {
+      "id": "SC-06",
+      "domain": "Supply chain and development",
+      "title": "Reproducible installs",
+      "kind": "preventive",
+      "layer": "ci",
+      "status": "partial",
+      "what": "A lockfile is committed. CI falls back to a plain install if the locked install fails, which can hide a drifted lockfile; the fallback should be removed once the lockfile is confirmed clean.",
+      "evidence": [
+        {
+          "file": "package-lock.json",
+          "pattern": "lockfileVersion"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "SC-07",
+      "domain": "Supply chain and development",
+      "title": "Least-privilege workflow tokens",
+      "kind": "preventive",
+      "layer": "ci",
+      "status": "implemented",
+      "what": "Each workflow declares the minimum permissions its token needs; the default is read-only.",
+      "evidence": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "pattern": "permissions:"
+        },
+        {
+          "file": ".github/workflows/security-watch.yml",
+          "pattern": "permissions:"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      },
+      "note": "Repository default workflow permission confirmed read-only, 30 November 2026."
+    },
+    {
+      "id": "SC-08",
+      "domain": "Supply chain and development",
+      "title": "Content integrity and freshness checks",
+      "kind": "detective",
+      "layer": "ci",
+      "status": "implemented",
+      "what": "Lessons are linted on every build, and a weekly job watches vendor pages and cited sources so a stale or altered fact is noticed.",
+      "evidence": [
+        {
+          "file": ".github/workflows/content-freshness.yml",
+          "pattern": "cron"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "DE.CM",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "SC-09",
+      "domain": "Supply chain and development",
+      "title": "Translations reviewed before publication",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Machine-drafted translations never reach a page until a named person has reviewed them, and they come off if the English changes.",
+      "evidence": [
+        {
+          "file": "src/i18n/locales.js",
+          "pattern": "liveStatus"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "PR.PS",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "SC-10",
+      "domain": "Supply chain and development",
+      "title": "Framework kept on a supported, patched version",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "partial",
+      "what": "The web framework and its Cloudflare adapter upgraded when advisories require it.",
+      "evidence": [
+        {
+          "file": "package.json",
+          "pattern": "\"astro\": \"\\^5"
+        }
+      ],
+      "note": "On 30 November 2026 the safe updates were applied (21 advisories down to 11). The rest need the Astro 5 to 7 upgrade. The affected features are not used (define:vars, server islands, spread attributes), and the image and server-island routes are shut; build tools account for the others.",
+      "maps": {
+        "owasp": "A06",
+        "nist": "ID.RA",
+        "asvs": "V14"
+      }
+    },
+    {
+      "id": "RS-01",
+      "domain": "Resilience",
+      "title": "Static-first architecture",
+      "kind": "preventive",
+      "layer": "design",
+      "status": "implemented",
+      "what": "Lessons are static files served from the edge; a database or Worker outage does not stop anyone reading or practising.",
+      "evidence": [
+        {
+          "file": "docs/adr/0001-static-first-architecture.md",
+          "pattern": "static"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.IR",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "RS-02",
+      "domain": "Resilience",
+      "title": "Offline operation",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "A service worker keeps the shell and any pack a learner downloaded working with no connection.",
+      "evidence": [
+        {
+          "file": "public/sw.js",
+          "pattern": "ol-shell"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.IR",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "RS-03",
+      "domain": "Resilience",
+      "title": "Kill switches",
+      "kind": "responsive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Sky can be turned off in one click, every forum closed in one click, and the whole API paused by lockdown, none needing a deploy.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0017_sections_logins_analytics.sql",
+          "pattern": "close_all_forums"
+        },
+        {
+          "file": "supabase/migrations/0019_security_layer.sql",
+          "pattern": "lockdown"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "RS.MI",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "RS-04",
+      "domain": "Resilience",
+      "title": "Cost caps",
+      "kind": "preventive",
+      "layer": "database",
+      "status": "implemented",
+      "what": "Sky's spend is capped per day in Postgres under a row lock, so an abusive client cannot run up a bill.",
+      "evidence": [
+        {
+          "file": "supabase/migrations/0013_sky_budget.sql",
+          "pattern": "sky_reserve"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.IR",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "RS-05",
+      "domain": "Resilience",
+      "title": "Rollback",
+      "kind": "responsive",
+      "layer": "platform",
+      "status": "partial",
+      "what": "Every change is a git commit, and Cloudflare keeps previous Worker versions. A rehearsed rollback is not yet written down.",
+      "evidence": [
+        {
+          "file": "docs/security/runbooks.md",
+          "pattern": "Roll back"
+        }
+      ],
+      "maps": {
+        "owasp": "A05",
+        "nist": "RC.RP",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "RS-06",
+      "domain": "Resilience",
+      "title": "Restore drill",
+      "kind": "responsive",
+      "layer": "process",
+      "status": "planned",
+      "what": "Restore a backup into a scratch project once a quarter and confirm the site works against it.",
+      "maps": {
+        "owasp": "A05",
+        "nist": "RC.RP",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "GV-01",
+      "domain": "Governance",
+      "title": "Disclosure policy and security.txt",
+      "kind": "governance",
+      "layer": "process",
+      "status": "implemented",
+      "what": "SECURITY.md and /.well-known/security.txt say how to report a vulnerability, what to expect, and that good-faith research is welcome.",
+      "evidence": [
+        {
+          "file": "SECURITY.md",
+          "pattern": "report"
+        },
+        {
+          "file": "public/.well-known/security.txt",
+          "pattern": "Contact"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "GV.PO",
+        "asvs": "V1"
+      },
+      "note": "GitHub private vulnerability reporting confirmed on, 30 November 2026."
+    },
+    {
+      "id": "GV-02",
+      "domain": "Governance",
+      "title": "Threat model",
+      "kind": "governance",
+      "layer": "process",
+      "status": "implemented",
+      "what": "The threat matrix in this file, with a residual-risk rating for each threat, is reviewed whenever a control changes.",
+      "evidence": [
+        {
+          "file": "security/controls.json",
+          "pattern": "threats"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "ID.RA",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "GV-03",
+      "domain": "Governance",
+      "title": "Quarterly security review",
+      "kind": "governance",
+      "layer": "process",
+      "status": "planned",
+      "what": "Every quarter: re-run the probe, read the open incidents, check the owner checklist item by item, rotate the secrets, review who holds which role.",
+      "maps": {
+        "owasp": "A09",
+        "nist": "GV.OV",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "GV-04",
+      "domain": "Governance",
+      "title": "Policies matched to what the system does",
+      "kind": "governance",
+      "layer": "process",
+      "status": "implemented",
+      "what": "The privacy and safeguarding pages are changed in the same commit as the behaviour they describe, and a checker compares the brand guides with the code.",
+      "evidence": [
+        {
+          "file": "scripts/check-brand-claims.mjs",
+          "pattern": "claims"
+        }
+      ],
+      "maps": {
+        "owasp": "A09",
+        "nist": "GV.PO",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "GV-05",
+      "domain": "Governance",
+      "title": "Independent penetration test",
+      "kind": "governance",
+      "layer": "process",
+      "status": "planned",
+      "what": "A third party tests the site and the database permissions before Sky opens to learners or rooms open.",
+      "maps": {
+        "owasp": "A09",
+        "nist": "ID.IM",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "GV-06",
+      "domain": "Governance",
+      "title": "Volunteers told what they can and cannot do",
+      "kind": "governance",
+      "layer": "process",
+      "status": "implemented",
+      "what": "Every role has a desk that says what it covers, what it does not, and points to the child-safety policy first.",
+      "evidence": [
+        {
+          "file": "src/components/AdminDesk.tsx",
+          "pattern": "You cannot"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.AT",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "AI-01",
+      "domain": "AI-specific",
+      "title": "The assistant is staff-only until its gates are met",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "Sky's question-answering is refused for everyone but staff, checked in the route, the page and the database, with a kill switch and a ceiling only a deploy can raise.",
+      "evidence": [
+        {
+          "file": "src/lib/sky-config.ts",
+          "pattern": "SKY_MODE"
+        },
+        {
+          "file": "src/lib/sky-audience.js",
+          "pattern": "leastPermissive"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.RM",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "AI-02",
+      "domain": "AI-specific",
+      "title": "No uncited answer reaches a reader",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "An answer without a source from Lrnon's own pages is discarded before anyone sees it, and out-of-scope questions get a handoff, not an answer.",
+      "evidence": [
+        {
+          "file": "src/pages/api/sky.ts",
+          "pattern": "citesASource"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "AI-03",
+      "domain": "AI-specific",
+      "title": "Scripted and AI-agent clients are held to the same limits",
+      "kind": "preventive",
+      "layer": "application",
+      "status": "implemented",
+      "what": "The guard and limiter judge behaviour, not who a client says it is: a script and an AI agent that call the API too fast, send no identity, or probe for paths are refused and banned exactly like any bot.",
+      "evidence": [
+        {
+          "file": "src/lib/security/guard.js",
+          "pattern": "no_user_agent"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "PR.PS",
+        "asvs": "V11"
+      }
+    },
+    {
+      "id": "AI-04",
+      "domain": "AI-specific",
+      "title": "Model provider terms confirmed",
+      "kind": "governance",
+      "layer": "process",
+      "status": "owner-action",
+      "what": "The provider plan behind Sky is confirmed and its data terms recorded, so the privacy page can state the fact instead of the caution.",
+      "evidence": [
+        {
+          "file": "docs/brand/03-layered-positioning.md",
+          "pattern": "model-provider plan"
+        }
+      ],
+      "maps": {
+        "owasp": "A04",
+        "nist": "GV.SC",
+        "asvs": "V1"
+      }
+    },
+    {
+      "id": "AI-05",
+      "domain": "AI-specific",
+      "title": "Generated text is reviewed before publication",
+      "kind": "preventive",
+      "layer": "process",
+      "status": "implemented",
+      "what": "AI-assisted translations are published only after a named person reviews them; freshness proposals are never applied automatically.",
+      "evidence": [
+        {
+          "file": "docs/handbook/translation-workflow.md",
+          "pattern": "nothing machine-translated"
+        }
+      ],
+      "maps": {
+        "owasp": "A08",
+        "nist": "GV.RM",
+        "asvs": "V1"
+      }
+    }
+  ],
+  "threats": [
+    {
+      "id": "T01",
+      "threat": "Bots and scrapers hammering the site or API",
+      "prevent": [
+        "NE-03",
+        "NE-04",
+        "NE-05",
+        "NE-07",
+        "AP-12"
+      ],
+      "detect": [
+        "MR-01",
+        "MR-02"
+      ],
+      "respond": [
+        "NE-08",
+        "NE-09"
+      ],
+      "residual": "medium",
+      "note": "Static pages are protected only by the edge rules, which are owner actions until switched on."
+    },
+    {
+      "id": "T02",
+      "threat": "Credential stuffing and account takeover",
+      "prevent": [
+        "IA-08",
+        "IA-09",
+        "IA-10",
+        "IA-11"
+      ],
+      "detect": [
+        "MR-02",
+        "IA-05"
+      ],
+      "respond": [
+        "IA-07"
+      ],
+      "residual": "medium",
+      "note": "No passwords exist to stuff; the exposure is the email, Google and GitHub accounts, hence two-step verification."
+    },
+    {
+      "id": "T03",
+      "threat": "Denial of service",
+      "prevent": [
+        "NE-06",
+        "NE-04",
+        "RS-01"
+      ],
+      "detect": [
+        "MR-05",
+        "MR-01"
+      ],
+      "respond": [
+        "NE-09",
+        "RS-03"
+      ],
+      "residual": "low",
+      "note": "Static-first means reading survives; only the API can be starved."
+    },
+    {
+      "id": "T04",
+      "threat": "SQL injection",
+      "prevent": [
+        "AP-07",
+        "AP-08",
+        "IA-02",
+        "AP-04"
+      ],
+      "detect": [
+        "MR-01",
+        "MR-02"
+      ],
+      "respond": [
+        "MR-08"
+      ],
+      "residual": "low",
+      "note": ""
+    },
+    {
+      "id": "T05",
+      "threat": "Cross-site scripting and script injection",
+      "prevent": [
+        "AP-01",
+        "AP-06",
+        "AP-14"
+      ],
+      "detect": [
+        "AP-02"
+      ],
+      "respond": [
+        "MR-02",
+        "MR-08"
+      ],
+      "residual": "low",
+      "note": ""
+    },
+    {
+      "id": "T06",
+      "threat": "Cross-site request forgery and open-proxy abuse",
+      "prevent": [
+        "AP-03",
+        "AP-13"
+      ],
+      "detect": [
+        "MR-01"
+      ],
+      "respond": [
+        "NE-08"
+      ],
+      "residual": "low",
+      "note": ""
+    },
+    {
+      "id": "T07",
+      "threat": "Privilege escalation and insider or volunteer misuse",
+      "prevent": [
+        "IA-01",
+        "IA-03",
+        "IA-04",
+        "IA-06",
+        "GV-06"
+      ],
+      "detect": [
+        "IA-05"
+      ],
+      "respond": [
+        "IA-07"
+      ],
+      "residual": "low",
+      "note": "The two-owner rule needs a second owner to be real."
+    },
+    {
+      "id": "T08",
+      "threat": "Compromised dependency or build pipeline",
+      "prevent": [
+        "SC-01",
+        "SC-03",
+        "SC-05",
+        "SC-06",
+        "SC-07",
+        "SC-10"
+      ],
+      "detect": [
+        "SC-02",
+        "MR-09"
+      ],
+      "respond": [
+        "RS-05"
+      ],
+      "residual": "medium",
+      "note": "Branch protection and a clean lockfile install are the open items."
+    },
+    {
+      "id": "T09",
+      "threat": "Leaked secret or key",
+      "prevent": [
+        "DP-06",
+        "AP-09",
+        "SC-04"
+      ],
+      "detect": [
+        "SC-04",
+        "MR-09"
+      ],
+      "respond": [
+        "MR-08"
+      ],
+      "residual": "low",
+      "note": "Push protection is on and the history is clean (30 November 2026)."
+    },
+    {
+      "id": "T10",
+      "threat": "AI abuse: prompt injection, cost drain, jailbreak",
+      "prevent": [
+        "AP-11",
+        "AP-12",
+        "AI-01",
+        "AI-02",
+        "RS-04"
+      ],
+      "detect": [
+        "MR-02"
+      ],
+      "respond": [
+        "RS-03"
+      ],
+      "residual": "low",
+      "note": "Staff-only today; the gates stay in force before it widens."
+    },
+    {
+      "id": "T11",
+      "threat": "Malware delivery or malicious uploads",
+      "prevent": [
+        "AP-14",
+        "AP-01"
+      ],
+      "detect": [
+        "AP-02"
+      ],
+      "respond": [
+        "MR-08"
+      ],
+      "residual": "low",
+      "note": "There is no upload feature and no third-party script, which is the control. Adding either needs a new review."
+    },
+    {
+      "id": "T12",
+      "threat": "Data exfiltration or privacy breach",
+      "prevent": [
+        "DP-01",
+        "DP-02",
+        "IA-02",
+        "DP-10"
+      ],
+      "detect": [
+        "MR-01"
+      ],
+      "respond": [
+        "MR-08"
+      ],
+      "residual": "low",
+      "note": "There is little to take: no addresses, no passwords, no messages."
+    },
+    {
+      "id": "T13",
+      "threat": "Child-safety abuse of community features",
+      "prevent": [
+        "DP-07"
+      ],
+      "detect": [
+        "MR-01"
+      ],
+      "respond": [
+        "RS-03"
+      ],
+      "residual": "low",
+      "note": "Rooms are closed; opening them needs a named safeguarding owner and deputy, enforced in the database."
+    },
+    {
+      "id": "T14",
+      "threat": "Domain or DNS hijack, or forged email from lrnon.org",
+      "prevent": [
+        "NE-10",
+        "IA-08",
+        "NE-12"
+      ],
+      "detect": [
+        "MR-05"
+      ],
+      "respond": [
+        "MR-08"
+      ],
+      "residual": "high",
+      "note": "SPF, DMARC and DNSSEC are missing (tested 30 November 2026)."
+    },
+    {
+      "id": "T15",
+      "threat": "Certificate forgery or enumeration",
+      "prevent": [
+        "DP-08",
+        "NE-07"
+      ],
+      "detect": [
+        "MR-01"
+      ],
+      "respond": [
+        "NE-08"
+      ],
+      "residual": "low",
+      "note": "No certificate has been issued yet."
+    },
+    {
+      "id": "T16",
+      "threat": "Defacement or unauthorised deploy",
+      "prevent": [
+        "SC-05",
+        "IA-08",
+        "SC-07"
+      ],
+      "detect": [
+        "MR-09"
+      ],
+      "respond": [
+        "RS-05"
+      ],
+      "residual": "medium",
+      "note": "Needs branch protection and two-step verification on GitHub and Cloudflare."
+    },
+    {
+      "id": "T17",
+      "threat": "Mass sign-up and spam",
+      "prevent": [
+        "IA-11",
+        "NE-05"
+      ],
+      "detect": [
+        "MR-01"
+      ],
+      "respond": [
+        "IA-07"
+      ],
+      "residual": "medium",
+      "note": "Sign-up happens at Supabase, outside the Worker, so its own limits and CAPTCHA are the control."
+    },
+    {
+      "id": "T18",
+      "threat": "Loss of the backend",
+      "prevent": [
+        "RS-01",
+        "RS-02"
+      ],
+      "detect": [
+        "MR-05"
+      ],
+      "respond": [
+        "DP-05",
+        "RS-06"
+      ],
+      "residual": "low",
+      "note": "Backups and a restore drill are owner and process items."
+    }
+  ]
+}

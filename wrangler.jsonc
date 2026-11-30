@@ -14,6 +14,15 @@
     "binding": "ASSETS",
     "directory": "dist"
   },
+  /* Cloudflare's own rate counters, shared by every instance in a location. The route-by-route limits
+     in src/lib/security/policy.js are tighter and exact per instance; these are the looser backstop that
+     holds across instances. Two classes: general traffic, and anything that guards money or identity.
+     The code treats a missing binding as degraded, never as an error, and /api/health says which are bound. */
+  "ratelimits": [
+    { "name": "RL_GENERAL", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_STRICT",  "namespace_id": "1002", "simple": { "limit": 30,  "period": 60 } }
+  ],
+
   "kv_namespaces": [
     { "binding": "SESSION", "id": "89109907d15545819076c7708ff8db9b" }
   ],

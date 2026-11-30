@@ -203,15 +203,14 @@ select is(
       and has_function_privilege('anon', p.oid, 'execute')),
   0, 'anon cannot execute any function that creates or changes a credential');
 
-/* The two exceptions, and they are deliberate: 10e's whole premise is "no
-   account needed". A verification page that required signing in would fail the
-   person it exists for — a teacher with a printout and no reason to have an
-   account here. */
+/* Changed by migration 0019. "No account needed" is kept by /api/verify, which calls these as the
+   Worker. They are no longer callable straight at the database by anyone: reveal_credential took a
+   caller-chosen address hash, so its per-code cooldown could be dodged and a code locked out from outside. */
 select ok(
-  (select bool_and(has_function_privilege('anon', p.oid, 'execute'))
+  (select bool_and(not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute') and has_function_privilege('service_role', p.oid, 'execute'))
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and p.proname in ('verify_credential', 'reveal_credential')),
-  'verification stays callable without an account, as 10e requires');
+  'verification answers only to the Worker; the public route is /api/verify');
 
 rollback;

@@ -1,0 +1,18 @@
+# Dependency updates, so a known-vulnerable package does not wait for someone to notice.
+# Security updates are opened as soon as an advisory appears; the rest weekly, grouped so a week's
+# patch-level changes arrive as one pull request that CI can test.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 6
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

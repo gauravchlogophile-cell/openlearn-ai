@@ -1,0 +1,108 @@
+name: Security watch
+
+# Four checks, one issue.
+#
+#   1. Dependencies:   npm audit, failing on high or critical findings in what ships.
+#   2. Secrets:        a scan of every tracked file for keys and tokens.
+#   3. Matrix:         every control marked "implemented" in security/controls.json still has its evidence in the code.
+#   4. The live site:  headers, probes the guard must refuse, and the health check. (Not on a push: the deploy may not
+#                      have finished, and a probe of the old version would be a false alarm.)
+#
+# If anything fails it opens, or refreshes, ONE issue called "Security watch", and closes it when all is clear. It is
+# how a defence that quietly stopped working is found by a machine and not by the next attacker. Nothing here changes
+# any code or any setting.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Dependencies
+        id: deps
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high 2>&1 | tee deps.txt; exit "${PIPESTATUS[0]}"
+
+      - name: Secrets
+        id: secrets
+        continue-on-error: true
+        run: node scripts/scan-secrets.mjs 2>&1 | tee secrets.txt; exit "${PIPESTATUS[0]}"
+
+      - name: Controls matrix
+        id: matrix
+        continue-on-error: true
+        run: node scripts/security-matrix.mjs --check 2>&1 | tee matrix.txt; exit "${PIPESTATUS[0]}"
+
+      - name: Live site
+        id: live
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/probe-security.mjs https://lrnon.org 2>&1 | tee live.txt; exit "${PIPESTATUS[0]}"
+
+      # The detailed health report, only if the owner has set HEALTH_TOKEN here and on the Worker.
+      - name: Health detail
+        id: health
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+        run: |
+          if [ -z "$HEALTH_TOKEN" ]; then echo "HEALTH_TOKEN not set: only ok/degraded is visible to this workflow." | tee health.txt; exit 0; fi
+          curl -fsS -H "Authorization: Bearer $HEALTH_TOKEN" https://lrnon.org/api/health | tee health.txt
+          echo
+          if grep -q '"ok":false' health.txt; then echo "The security layer reports a degraded configuration."; exit 1; fi
+
+      - name: Open, refresh or close the issue
+        uses: actions/github-script@v7
+        env:
+          RESULTS: ${{ toJSON(steps) }}
+        with:
+          script: |
+            const fs = require('fs');
+            const steps = JSON.parse(process.env.RESULTS);
+            const checks = [
+              ['deps', 'Dependencies', 'deps.txt'], ['secrets', 'Secrets', 'secrets.txt'], ['matrix', 'Controls matrix', 'matrix.txt'],
+              ['live', 'Live site', 'live.txt'], ['health', 'Health detail', 'health.txt'],
+            ];
+            const read = (f) => { try { return fs.readFileSync(f, 'utf8').slice(-3500); } catch { return '(no output)'; } };
+            const failed = checks.filter(([id]) => steps[id] && steps[id].outcome === 'failure');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const title = 'Security watch';
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'security-watch' });
+            const existing = open.find((i) => i.title === title);
+            if (failed.length === 0) {
+              if (existing) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body: `All security checks passed in ${run}. Closing.` });
+                await github.rest.issues.update({ ...context.repo, issue_number: existing.number, state: 'closed' });
+              }
+              return;
+            }
+            const body = [
+              `**Something in the security checks needs a person to look.** Nothing has been changed automatically. [Run](${run}).`,
+              '',
+              '| Check | Result |', '|---|---|',
+              ...checks.filter(([id]) => steps[id]).map(([id, name]) => `| ${name} | ${steps[id].outcome === 'success' ? 'passed' : steps[id].outcome === 'skipped' ? 'skipped' : '**FAILED**'} |`),
+              '',
+              ...failed.flatMap(([id, name, f]) => [`<details><summary>${name}: output</summary>`, '', '```', read(f), '```', '', '</details>', '']),
+              'What to do first: `docs/security/runbooks.md`. The console is https://lrnon.org/admin/security.',
+            ].join('\n');
+            if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: ['security-watch', 'security'] });
+
+      - name: Fail the run if a check failed
+        if: ${{ steps.deps.outcome == 'failure' || steps.secrets.outcome == 'failure' || steps.matrix.outcome == 'failure' || steps.live.outcome == 'failure' || steps.health.outcome == 'failure' }}
+        run: exit 1

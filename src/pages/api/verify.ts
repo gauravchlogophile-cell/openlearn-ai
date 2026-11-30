@@ -72,8 +72,13 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
     return json({ found: false, reason: 'shape' });
   }
 
+  /* The service role, not the public key. Until 16 October 2026 these two functions could be called
+     by anyone straight at the database, with an address hash of their own choosing, which let a
+     caller dodge the per-code cooldown and lock a legitimate code out from outside this route
+     (migration 0019). They now answer only to the Worker, and this route is how "no account
+     needed" is kept: the person verifying still needs nothing, but every request passes the guards. */
   const url  = env?.PUBLIC_SUPABASE_URL      ?? import.meta.env.PUBLIC_SUPABASE_URL;
-  const anon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+  const anon = env?.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !anon) {
     /* Local-only mode. Say so rather than pretending the code is unknown —

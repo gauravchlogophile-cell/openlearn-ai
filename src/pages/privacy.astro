@@ -27,6 +27,18 @@ import Base from '../layouts/Base.astro';
     the admin area. We use the totals to see which lessons are read and where
     people arrive from.</p>
 
+    <h2>Protecting the site from abuse</h2>
+    <p>Bots, scanners and scripts try to break into every website, and a learning site that children use has to
+    be hard to abuse. When a request looks like an attack (a scan for files that do not exist, text meant to inject
+    code, far more requests than a person could send), the server refuses it, and keeps a short record of
+    the refusal: <strong>a one-way scrambled code standing for the sender</strong> that changes every day and cannot be turned
+    back into an address, the page it was aimed at, the kind of problem, and the country (which our network provider
+    supplies). It never keeps the address itself, a cookie, what you typed, or which browser you use. These security events
+    are deleted after 30 days. Someone who keeps breaking the rules is turned away automatically for a while, from five
+    minutes up to a day.</p>
+    <p>For a few seconds the same scrambled code is held in memory to count how many requests came, so that one busy
+    connection cannot slow the site down for everyone else. Ordinary visitors who do nothing unusual are not recorded at all.</p>
+
     <h2>Where your progress lives</h2>
     <p>By default, your lessons, XP, streaks, badges, and flashcard schedule
     are stored in your browser's <em>local storage</em>, on your device. We

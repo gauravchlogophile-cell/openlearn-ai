@@ -75,7 +75,7 @@ export const ROLE_INFO = {
     purposeHint: '',
     can: ['Everything in the console except what is reserved to an owner.'],
     cannot: ['Delete, change owners, or move money or policy. Those are proposed, and an owner decides.'],
-    pages: ['/admin', '/admin/decisions', '/admin/people', '/admin/users', '/admin/sections', '/admin/analytics', '/admin/sky', '/admin/certification', '/admin/translations', '/admin/desk'],
+    pages: ['/admin', '/admin/decisions', '/admin/people', '/admin/users', '/admin/sections', '/admin/analytics', '/admin/security', '/admin/sky', '/admin/certification', '/admin/translations', '/admin/desk'],
     today: 'Live.',
   },
   super_admin: {
@@ -84,7 +84,7 @@ export const ROLE_INFO = {
     purposeHint: '',
     can: ['All of it.'],
     cannot: ['Remove the last owner, or appoint one alone: a second owner must confirm.'],
-    pages: ['/admin', '/admin/decisions', '/admin/people', '/admin/users', '/admin/sections', '/admin/analytics', '/admin/sky', '/admin/certification', '/admin/translations', '/admin/desk'],
+    pages: ['/admin', '/admin/decisions', '/admin/people', '/admin/users', '/admin/sections', '/admin/analytics', '/admin/security', '/admin/sky', '/admin/certification', '/admin/translations', '/admin/desk'],
     today: 'Live.',
   },
 };
@@ -98,6 +98,7 @@ export const ADMIN_TABS = [
   { href: '/admin/users', label: 'Users', roles: [] },
   { href: '/admin/sections', label: 'Sections', roles: [] },
   { href: '/admin/analytics', label: 'Analytics', roles: [] },
+  { href: '/admin/security', label: 'Security', roles: [] },
   { href: '/admin/sky', label: 'Sky', roles: [] },
   { href: '/admin/certification', label: 'Certification', roles: ['reviewer'] },
   { href: '/admin/translations', label: 'Translations', roles: ['translator', 'editor'] },
