@@ -7,6 +7,7 @@ import {
   callModel, listModels, parseProvider, buildUserTurn, citesASource, SKY_SYSTEM,
 } from '../../lib/sky-providers';
 import { createClient } from '@supabase/supabase-js';
+import { workerEnv } from '../../lib/worker-env';
 import { skyAudience, leastPermissive } from '../../lib/sky-audience.js';
 /* The attack corpus, bundled at build time exactly as the retrieval index is.
    Bundling rather than fetching is the whole safety argument for the probe
@@ -283,14 +284,14 @@ async function settleBudget(env: any, reservation: number | null,
  *  staff. */
 type Viewer = { userId: string | null; isStaff: boolean; why: string };
 
-async function identify(locals: any, request: Request): Promise<Viewer> {
+async function identify(request: Request): Promise<Viewer> {
   const nobody = (why: string): Viewer => ({ userId: null, isStaff: false, why });
 
   const auth = request.headers.get('authorization');
   const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   if (!token) return nobody(auth ? 'auth_header_not_bearer' : 'no_auth_header');
 
-  const env = locals?.runtime?.env;
+  const env = await workerEnv();
   const url = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
   const anon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return nobody('supabase_not_configured_in_worker');
@@ -346,9 +347,9 @@ async function identify(locals: any, request: Request): Promise<Viewer> {
  *  reserveBudget() below fails closed a few lines later and Sky refuses anyway,
  *  so an unreadable mode cannot leave Sky answering unbudgeted.
  */
-async function recordedMode(locals: any): Promise<string | null> {
+async function recordedMode(): Promise<string | null> {
   try {
-    const db = serviceDb(locals?.runtime?.env);
+    const db = serviceDb(await workerEnv());
     if (!db) return null;
     const { data, error } = await db
       .from('sky_rollout_log').select('mode').order('at', { ascending: false }).limit(1);
@@ -391,7 +392,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
      earlier, and a `const` read before its declaration is a ReferenceError at
      runtime rather than a compile error, so this is moved rather than
      duplicated. */
-  const env = (locals as any)?.runtime?.env;
+  const env = await workerEnv();
 
   /* The deployed version id, so a diagnostic can never again be read against
      the wrong code. Cloudflare populates this binding; it is absent locally
@@ -401,8 +402,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     ? String(env.CF_VERSION.id).slice(0, 8)
     : 'unknown (binding absent — this build predates it)';
 
-  const viewer = await identify(locals as any, request);
-  const liveMode = leastPermissive(SKY_MODE, await recordedMode(locals as any));
+  const viewer = await identify(request);
+  const liveMode = leastPermissive(SKY_MODE, await recordedMode());
   const verdict = skyAudience(liveMode, viewer, SKY_LIMITS.slicePercent);
   if (!verdict.allowed) {
     /* Two switches means two reasons to be refused, and they need different
@@ -757,7 +758,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
                   ? 'present (role: service_role)'
                   : `present, but claims role "${keyRole(env.SUPABASE_SERVICE_ROLE_KEY) ?? 'unreadable'}"`
                     + ' — this is probably the WRONG key',
-              runtime_env: env ? 'readable' : 'UNREADABLE — locals.runtime.env is undefined',
+              runtime_env: env ? 'readable' : 'UNREADABLE — the Worker environment is missing',
             },
           } }
       : {}),

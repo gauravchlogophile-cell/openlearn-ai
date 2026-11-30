@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { workerEnv } from '../lib/worker-env';
 
 export const prerender = false;
 
@@ -10,8 +11,8 @@ export const prerender = false;
  *  (found by the security test of 30 November 2026). It changes nothing for a person: the
  *  same "page not found" page, with a 404.
  */
-export const ALL: APIRoute = async ({ request, locals }) => {
-  const assets = (locals as any)?.runtime?.env?.ASSETS;
+export const ALL: APIRoute = async ({ request }) => {
+  const assets = (await workerEnv()).ASSETS;
   const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
   if (assets) {
     try {

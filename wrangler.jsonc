@@ -5,14 +5,17 @@
   "observability": {
     "enabled": true
   },
-  "main": "dist/_worker.js/index.js",
+  /* The adapter's entry point, not a built file: `astro build` bundles it into dist/server and writes the
+     configuration wrangler actually deploys to dist/server/wrangler.json (a pointer to it is left in
+     .wrangler/deploy/config.json). So build first, then `wrangler deploy` or `wrangler dev`. */
+  "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_flags": [
     "global_fetch_strictly_public",
     "nodejs_compat"
   ],
   "assets": {
     "binding": "ASSETS",
-    "directory": "dist"
+    "directory": "dist/client"
   },
   /* Cloudflare's own rate counters, shared by every instance in a location. The route-by-route limits
      in src/lib/security/policy.js are tighter and exact per instance; these are the looser backstop that

@@ -4,8 +4,8 @@ Generated from `security/controls.json` by `scripts/security-matrix.mjs`. Do not
 `node scripts/security-matrix.mjs`, and commit both. The build fails if they disagree, and fails if a control marked
 "Implemented" cannot show its evidence in the repository.
 
-**87 controls.** 62 implemented and checked, 2 provided by the platform,
-8 partial, 12 waiting on a setting only the account owner can change, 3 planned.
+**87 controls.** 63 implemented and checked, 2 provided by the platform,
+7 partial, 12 waiting on a setting only the account owner can change, 3 planned.
 Mappings are to OWASP Top 10 (2021), NIST CSF 2.0 and OWASP ASVS 4.0. They show coverage; they are not a certification.
 
 | Status | Meaning |
@@ -144,7 +144,7 @@ Each threat against what prevents it, what detects it and what responds to it, w
 | SC-07 | **Least-privilege workflow tokens.** Each workflow declares the minimum permissions its token needs; the default is read-only. _Repository default workflow permission confirmed read-only, 30 November 2026._ | preventive | ci | Implemented | A08 | PR.PS | V14 |
 | SC-08 | **Content integrity and freshness checks.** Lessons are linted on every build, and a weekly job watches vendor pages and cited sources so a stale or altered fact is noticed. | detective | ci | Implemented | A08 | DE.CM | V14 |
 | SC-09 | **Translations reviewed before publication.** Machine-drafted translations never reach a page until a named person has reviewed them, and they come off if the English changes. | preventive | application | Implemented | A08 | PR.PS | V14 |
-| SC-10 | **Framework kept on a supported, patched version.** The web framework and its Cloudflare adapter upgraded when advisories require it. _On 30 November 2026 the safe updates were applied (21 advisories down to 11). The rest need the Astro 5 to 7 upgrade. The affected features are not used (define:vars, server islands, spread attributes), and the image and server-island routes are shut; build tools account for the others._ | preventive | application | Partial | A06 | ID.RA | V14 |
+| SC-10 | **Framework kept on a supported, patched version.** The web framework and its Cloudflare adapter upgraded when advisories require it. _On 30 November 2026 the framework was upgraded from Astro 5 to 7 (Cloudflare adapter 12 to 14), and npm audit reported no known advisories that day, down from 11. The image and server-island routes stay shut. New advisories are found by the scheduled audit (SC-02)._ | preventive | application | Implemented | A06 | ID.RA | V14 |
 
 ### Resilience
 
@@ -241,6 +241,7 @@ For each implemented control, the file and the pattern that was found:
 - **SC-07**: `.github/workflows/ci.yml` has `permissions:`; `.github/workflows/security-watch.yml` has `permissions:`
 - **SC-08**: `.github/workflows/content-freshness.yml` has `cron`
 - **SC-09**: `src/i18n/locales.js` has `liveStatus`
+- **SC-10**: `package.json` has `"astro": "\^7`; `package.json` has `"@astrojs/cloudflare": "\^14`
 - **RS-01**: `docs/adr/0001-static-first-architecture.md` has `static`
 - **RS-02**: `public/sw.js` has `ol-shell`
 - **RS-03**: `supabase/migrations/0017_sections_logins_analytics.sql` has `close_all_forums`; `supabase/migrations/0019_security_layer.sql` has `lockdown`

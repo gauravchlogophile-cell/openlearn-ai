@@ -41,8 +41,8 @@ Everything below uses free tiers. Total unavoidable cost: **$0**
    - Framework preset: **Astro**
    - Build command: `npm run build`
    - Build output directory: `dist`
-   - Environment variables → add `NODE_VERSION` = `22` (Wrangler, used for
-     deploy, requires Node 22+)
+   - Environment variables → add `NODE_VERSION` = `22.23.4` or later (Astro
+     requires it)
 4. Click **Save and Deploy**. First build takes ~2–3 minutes.
 5. You now have `https://<project>.pages.dev` — open it. Every push to
    `main` redeploys automatically from now on.
@@ -120,10 +120,9 @@ is safe to expose by design (that's what RLS is for). Never put the
   analytics is a later, deliberate choice.
 
 ## If something breaks
-- Build fails on Pages → check the build log; 95% of cases are the
-  `NODE_VERSION=22` variable missing (Wrangler's deploy step needs Node 22+;
-  the build step itself works fine on Node 20, so this can pass "Build" and
-  only fail at "Deploy" if missed).
+- Build fails → check the build log; first suspect Node older than the version
+  in `.nvmrc`. A `NODE_VERSION` build variable overrides that file, so it must
+  be at least as new.
 - Blank page but build succeeded → check browser console; if CSP-related,
   see `scripts/generate-headers.mjs` — the CSP is generated at build with
   hashes for Astro's inline bootstrap; a mismatch means the generator
@@ -170,9 +169,11 @@ So: if you see `openlearn-ai` below, it is correct. Leave it.
 | Also routes | `openlearn-ai.gaurav-ch-logophile.workers.dev` |
 | Database | Supabase `ertmoznjrjrveidnhonj` (region ap-southeast-2) |
 
-Because this is a Worker, `wrangler.jsonc` is authoritative: `main` points at
-`dist/_worker.js/index.js`, assets are served from `dist`, and the `SESSION` KV
-namespace must stay bound or sign-in breaks at runtime.
+Because this is a Worker, `wrangler.jsonc` is authoritative. `main` names the
+adapter's entry point; `npm run build` bundles it into `dist/server`, writes the
+configuration that is actually deployed to `dist/server/wrangler.json`, and puts
+the static files in `dist/client`. The `SESSION` KV namespace must stay bound:
+it is where the security layer shares its bans.
 
 ## `openlearn-ai.pages.dev` is NOT ours
 
@@ -183,7 +184,7 @@ and sitemap. The fallback is now `https://lrnon.org`. Do not "restore" it.
 
 ## Build variables (Workers Builds → Settings → Build)
 
-    NODE_VERSION            22
+    NODE_VERSION            22.23.4   (or later; Astro refuses to build on anything older)
     PUBLIC_SITE_URL         https://lrnon.org
     PUBLIC_SUPABASE_URL     https://ertmoznjrjrveidnhonj.supabase.co
     PUBLIC_SUPABASE_ANON_KEY  <anon key — publishable, safe in the bundle>
@@ -208,7 +209,7 @@ Astro content-hashes its bundles, so this is exact:
     PUBLIC_SUPABASE_ANON_KEY=<key> npm run build
     curl -s https://lrnon.org/ | grep -oE '/_astro/[A-Za-z0-9._-]+' | sort -u
 
-Every hash should exist in `dist/_astro/`. Comparing whole HTML files will
+Every hash should exist in `dist/client/_astro/`. Comparing whole HTML files will
 always show one difference — Astro's `astro-island uid` is random per build.
 That single attribute differing is expected; anything else is real drift.
 

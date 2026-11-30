@@ -55,7 +55,7 @@ make validate   # run the content linter against /content and /registry
 make build      # production build (static output)
 ```
 
-Requires Node 20+. Database work additionally requires the Supabase CLI
+Requires Node 22.23.4 or later (`.nvmrc`). Database work additionally requires the Supabase CLI
 (`supabase start`) — see `docs/handbook/setup.md`.
 
 ## Repository layout
