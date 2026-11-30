@@ -75,8 +75,6 @@ after.status === 429 ? add('PASS', 'a repeat offender is banned', 'status 429') 
 /* 5. The rest. A 429 here is the ban doing its work, so these confirm refusal, not which rule refused. */
 const xss = await go('/api/health?q=<script>alert(1)</script>');
 blocked(xss) ? add('PASS', 'a script payload in the query is refused', `status ${xss.status}`) : add('FAIL', 'a script payload in the query is refused', `status ${xss.status}`);
-const trav = await go('/api/health/..%2f..%2fetc%2fpasswd');
-blocked(trav) ? add('PASS', 'path traversal is refused', `status ${trav.status}`) : add('FAIL', 'path traversal is refused', `status ${trav.status}`);
 const tool = await go('/api/health', { headers: { 'user-agent': 'sqlmap/1.7' } });
 blocked(tool) ? add('PASS', 'a known attack tool is refused', `status ${tool.status}`) : add('FAIL', 'a known attack tool is refused', `status ${tool.status}`);
 const noOrigin = await go('/api/hit', { ...hit, headers: { 'content-type': 'application/json' } });
@@ -94,6 +92,9 @@ for (const p of ['/.env', '/.git/config', '/wp-login.php', '/phpmyadmin/', '/ser
 
 /* 6. Optional burst */
 if (stress) {
+  /* A third injection payload reaches the incident threshold, so it is left out of the scheduled run. */
+  const trav = await go('/api/health/..%2f..%2fetc%2fpasswd');
+  blocked(trav) ? add('PASS', 'path traversal is refused', `status ${trav.status}`) : add('FAIL', 'path traversal is refused', `status ${trav.status}`);
   let limited = 0;
   for (let i = 0; i < 40; i++) { const r = await go('/api/health'); if (r.status === 429) limited++; }
   limited > 0 ? add('PASS', 'the rate limiter answers 429 under a burst', `${limited} of 40`) : add('WARN', 'the rate limiter answers 429 under a burst', 'none of 40 was limited');

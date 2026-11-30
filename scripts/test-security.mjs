@@ -270,6 +270,9 @@ const req = (method, path, { ua = UA, origin, host = 'lrnon.org', len } = {}) =>
   const wf = read('.github/workflows/security-watch.yml');
   const probe = read('scripts/probe-security.mjs');
   check('the live probe asks for health before it gets itself banned', probe.indexOf("go('/api/health')") > 0 && probe.indexOf("go('/api/health')") < probe.indexOf("go('//api/hit'"));
+  const scheduled = probe.slice(0, probe.indexOf('if (stress) {'));
+  const payloads = (scheduled.match(/or 1=1|<script>|%2f\.\.|etc%2fpasswd/g) ?? []).length;
+  check('the scheduled probe sends too few attack payloads to raise the guard by itself', payloads > 0 && payloads < INCIDENT_THRESHOLDS.injection);
   check('the watch workflow audits, scans, checks the matrix, probes, and files its own issue with least privilege', /npm audit/.test(wf) && /scan-secrets/.test(wf) && /security-matrix/.test(wf) && /probe-security/.test(wf) && /issues: write/.test(wf) && /contents: read/.test(wf) && !/contents: write/.test(wf));
   check('the live probe does not run on a push, when the deploy may not have finished', /if: github\.event_name != 'push'/.test(wf));
   const st = read('public/.well-known/security.txt');
