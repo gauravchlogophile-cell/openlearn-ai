@@ -6,8 +6,9 @@ counted as protecting the site until it is ticked here and confirmed. Do them in
 
 Take your time and do one a day if you need to. Nothing here changes how Lrnon looks or works for a learner.
 
-**Do these first.** The security test of 30 November 2026 found them missing on the live site: Always Use HTTPS and
-Minimum TLS 1.2 (step 3), and the SPF and DMARC email records (step 5). Each takes a few minutes.
+**Do these first.** The `SECURITY_SALT` secret (step 6), two-step sign-in (step 1), the SPF and DMARC email records
+(step 5), and the database changes `supabase/migrations/0020` and `0021` (Supabase, SQL Editor). Each takes a few
+minutes. Encrypted connections were switched on and confirmed from outside on 30 November 2026.
 
 ## 1. Two-step verification on every account that can change the site (IA-08)
 
@@ -27,7 +28,8 @@ In the repository, Settings:
 
 - [x] **Secret scanning** and **push protection**: confirmed on, 30 November 2026.
 - [x] **Private vulnerability reporting**: confirmed on, 30 November 2026.
-- [ ] **Code security**: switch on **Dependabot alerts** and **Dependabot security updates** (both were off).
+- [x] **Dependabot alerts**: switched on, 30 November 2026.
+- [ ] **Dependabot security updates**: leave off until the framework upgrade is merged, then switch on.
 - [ ] **Branches**: add a rule for `main`. **Branch protection**: require a pull request, require the CI checks
   (Content, Unit tests, Build) to pass, block force pushes. If you are the only person pushing, you can still approve your own
   pull request; the point is that CI must pass first.
@@ -38,7 +40,8 @@ In the repository, Settings:
 
 In the Cloudflare dashboard for lrnon.org. Static pages never reach our code, so this is the only protection they have.
 
-- [ ] **SSL/TLS**: encryption mode **Full (strict)**; Edge Certificates: Always Use HTTPS on, Minimum TLS version 1.2, Automatic HTTPS Rewrites on.
+- [x] **SSL/TLS, Edge Certificates**: Always Use HTTPS on and Minimum TLS version 1.2 (confirmed from outside, 30 November 2026).
+- [ ] **SSL/TLS**: encryption mode **Full (strict)**; Automatic HTTPS Rewrites on.
 - [ ] **Security, WAF, Managed rules**: switch on the **Cloudflare Managed Ruleset** (free) and the OWASP ruleset if offered. Start in log mode for a day if you are nervous, then block.
 - [ ] **Security, WAF, Rate limiting rules**: add a **Rate limiting rule** for the path starting with `/api/`: 60 requests per 10 seconds per IP, action Block for 10 minutes.
   If your plan allows only one rule, use this one. A second, if allowed: the whole site at 300 per minute per IP, action Managed Challenge.
