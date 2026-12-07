@@ -91,7 +91,7 @@ At the registrar and in Cloudflare DNS:
 - [ ] A **CAA** record allowing only the certificate authorities Cloudflare uses.
 - [ ] **Email forgery protection (NE-12).** In Cloudflare, DNS, add two TXT records. DKIM is already published.
   - Name `@`, content `v=spf1 include:_spf.google.com ~all` (if any other service sends mail as @lrnon.org, add its include before `~all`).
-  - Name `_dmarc`, content `v=DMARC1; p=none; rua=mailto:lrnon.org@gmail.com` (**DMARC**). After two weeks of reports showing only your own mail, change `p=none` to `p=quarantine`, and later `p=reject`.
+  - Name `_dmarc`, content `v=DMARC1; p=none; rua=mailto:dmarc@lrnon.org` (**DMARC**). The report address must be on lrnon.org itself: receivers do not send reports to an address on another domain (such as gmail.com) unless that domain agrees, and Gmail does not. Create `dmarc@lrnon.org` as an alias in Google Workspace first, or use any mailbox you read on lrnon.org. After two weeks of reports showing only your own mail, change `p=none` to `p=quarantine`, and later `p=reject`.
 - [ ] Remove any DNS record you do not recognise.
 
 ## 6. Secrets the Worker should have (DP-02, MR-04, MR-05)
