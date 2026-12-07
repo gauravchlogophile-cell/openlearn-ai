@@ -37,11 +37,14 @@ const get = async (url, extra = {}) => {
   return r;
 };
 
+/** A table name becomes part of a file name, and it comes from the network: only letters, digits and underscores. */
+const plainName = (n) => /^[a-z_][a-z0-9_]{0,62}$/i.test(String(n));
+
 /** The tables: ask the database, and if it will not say, read them from the migrations in this repository. */
 async function tableNames() {
   try {
     const spec = await (await get(`${base}/rest/v1/`)).json();
-    const names = Object.keys(spec.definitions ?? {});
+    const names = Object.keys(spec.definitions ?? {}).filter(plainName);
     if (names.length) return names.sort();
   } catch { /* falls through */ }
   const dir = path.join(root, 'supabase', 'migrations');

@@ -35,8 +35,10 @@ reset role;
 
 -- 2. citext has left the public schema, and everything that uses it still works
 select is((select extnamespace::regnamespace::text from pg_extension where extname = 'citext'), 'extensions', 'citext is installed outside the public schema');
-select is((select format_type(a.atttypid, a.atttypmod) from pg_attribute a where a.attrelid = 'public.profiles'::regclass and a.attname = 'handle'), 'extensions.citext', 'the handle is still a case-insensitive text');
-select ok(public.generate_handle()::text ~ '^[a-z0-9_]{3,24}$', 'handles can still be generated, which looks each candidate up');
+select is((select n.nspname::text from pg_attribute a join pg_type t on t.oid = a.atttypid join pg_namespace n on n.oid = t.typnamespace where a.attrelid = 'public.profiles'::regclass and a.attname = 'handle'), 'extensions', 'the handle is still the case-insensitive text, now from the extensions schema');
+select is((select t.typname::text from pg_attribute a join pg_type t on t.oid = a.atttypid where a.attrelid = 'public.profiles'::regclass and a.attname = 'handle'), 'citext', 'and still a citext column');
+select ok(public.generate_handle()::text ~ '^[a-z]+(-[a-z]+)+(-[0-9]{3})?$', 'handles can still be generated, which looks each candidate up');
+select ok((select handle is not null from public.profiles where id = '00000000-0000-0000-0000-00000000a101'), 'and a new account still gets its handle at signup');
 select ok((select count(*) from public.profiles where handle is not null) >= 0, 'handles can still be searched');
 
 -- 3. the doors a visitor can knock on are exactly these six, each deliberate (docs/security/database-advisors.md)

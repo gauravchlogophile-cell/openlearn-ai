@@ -20,7 +20,7 @@ const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.headers.apikey === 'test-key' && req.headers.authorization === 'Bearer test-key') keyedRequests++;
   const send = (code, body, extra = {}) => { res.writeHead(code, { 'content-type': 'application/json', ...extra }); res.end(JSON.stringify(body)); };
-  if (u.pathname === '/rest/v1/') return send(200, { definitions: { alpha: {}, bigtable: {}, empty: {} } });
+  if (u.pathname === '/rest/v1/') return send(200, { definitions: { alpha: {}, bigtable: {}, empty: {}, '../escape': {}, 'a/b': {} } });
   const t = u.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
   if (t && tables[t]) {
     const [a, b] = (req.headers.range ?? '0-999').split('-').map(Number);
@@ -50,6 +50,7 @@ check(r.status === 0, 'a good run exits 0');
 check(m.tables.bigtable === 2300 && m.tables.alpha === 2 && m.tables.empty === 0 && m.tables['auth.users'] === 450, 'every row of every table, and every account across pages, is saved');
 check(JSON.parse(fs.readFileSync(path.join(dir, 'public.bigtable.json'), 'utf8')).length === 2300, 'the file holds all 2300 rows');
 check(m.problems.length === 0, 'a good run reports no problems');
+check(!fs.readdirSync(dir).some((f) => /escape|a\/b/.test(f)) && !fs.existsSync(path.join(path.dirname(dir), 'escape.json')) && Object.keys(m.tables).length === 4, 'a table name that is not a plain name is ignored, not turned into a path');
 check(![r.stdout, r.stderr, JSON.stringify(m)].some((t) => t.includes('test-key')), 'the key is never printed or saved');
 check(keyedRequests > 5, 'the key is sent as both headers');
 
