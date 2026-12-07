@@ -73,7 +73,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
     const verdict = inspect({ method: request.method, pathname, search: url.search, route, headers: request.headers });
     if (verdict.action === 'block') {
-      note({ class: verdict.class, severity: verdict.severity, rule: verdict.rule });
+      note({ class: verdict.class, severity: verdict.severity, rule: verdict.rule, ...(verdict.detail ? { detail: verdict.detail } : {}) });
       if (verdict.strike) {
         const s = await addStrike(client, env, Date.now(), mode);
         if (s.banned) note({ class: 'ban', severity: 'medium', rule: `ban_${s.seconds}s` });

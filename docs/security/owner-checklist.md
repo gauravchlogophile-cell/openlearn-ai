@@ -60,9 +60,27 @@ In the Supabase dashboard for the project.
   Sign-in does not go through our Worker, so this is the only way to slow scripted sign-ups.
 - [ ] **Authentication, Sessions**: JWT expiry 3600 seconds or less; **refresh token** rotation on, re-use detection on; no "never expire".
 - [ ] **Authentication, Providers**: only Email, Google and GitHub are on. Confirm "Allow new users to sign up" is what you want.
-- [ ] **Database, Backups**: confirm daily backups; if your plan offers **point-in-time** recovery, switch it on.
+- [ ] **Database, Backups**: on a Pro plan, confirm daily backups and switch on **point-in-time** recovery. The Free plan has neither: see below.
 - [ ] **Settings, API**: confirm the Data API's exposed schemas are only `public`.
-- [ ] Run **Advisors** (security) after any database change. The expected warnings are listed in `docs/security/README.md`.
+- [ ] Run **Advisors** (security) after any database change. The warnings that remain are explained in `docs/security/database-advisors.md`.
+
+**The Free plan (since the project moved to a Free organisation, December 2026)**
+
+- [ ] **Take a copy of the data weekly, and before any database change.** The Free plan has no automatic backups, so nothing
+  can be restored unless you hold a copy. Copy the `service_role` key from the Supabase dashboard (Project settings,
+  API keys), then in PowerShell from the repository folder:
+  ```powershell
+  $env:SUPABASE_SERVICE_ROLE_KEY = (Get-Clipboard)
+  node scripts/backup-supabase.mjs
+  ```
+  It saves every table and every account as files in `lrnon-backups` in your home folder. They contain personal data:
+  keep them private. Delete copies older than a month.
+- [ ] **Keep the database active.** A Free project is paused after a week of low activity; "a few requests a day" is enough.
+  The six-hourly security watch (`.github/workflows/security-watch.yml`) asks the database a question each time, which does
+  it. GitHub switches off scheduled workflows in a repository with no activity for 60 days, so if you stop working on
+  Lrnon, open the project in the Supabase dashboard once a fortnight. If you get a "will be paused" email, visit the project.
+- [ ] **Decide about Pro.** It is the only way to get daily backups and no pausing. It is a cost decision, not a security
+  setting, so nothing here assumes either answer.
 
 ## 5. Domain and email protection (NE-10, NE-12, T14)
 

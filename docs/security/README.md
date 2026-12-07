@@ -3,6 +3,8 @@
 Written 21 October 2026, after the owner asked for a security control architecture and rate limiters so that bots, hacking,
 malware, cyber attacks and AI-generated actions are prevented, and so that debugging starts immediately and by itself.
 
+The database checker's findings, and what was decided about each, are in [database-advisors.md](database-advisors.md).
+
 ## What can honestly be promised
 
 Nothing can be promised to prevent every attack, all the time, from anywhere. What this architecture does is:
