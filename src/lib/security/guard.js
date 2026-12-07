@@ -39,7 +39,7 @@ const ATTACK_TOOLS = /(sqlmap|nikto|nmap|masscan|zgrab|dirbuster|gobuster|wfuzz|
 
 const decode = (s) => { try { return decodeURIComponent(String(s)); } catch { return String(s); } };
 
-/** @typedef {{action:'allow'|'block', status?:number, class?:string, rule?:string, severity?:'low'|'medium'|'high', strike?:boolean}} Verdict */
+/** @typedef {{action:'allow'|'block', status?:number, class?:string, rule?:string, severity?:'low'|'medium'|'high', strike?:boolean, detail?:Record<string,string>}} Verdict */
 
 /** `route` is the route the router matched, when the caller knows it; otherwise the canonical form of the path
  *  decides which route this is.
@@ -80,10 +80,26 @@ export function inspect(req) {
       const host = h('host');
       let ok = false;
       try { ok = Boolean(origin) && new URL(origin).host === host; } catch { ok = false; }
-      if (!ok) return { action: 'block', status: 403, class: 'bad_origin', rule: 'origin', severity: 'medium', strike: true };
+      if (!ok) {
+        let claimed = origin ? 'unreadable' : 'none';
+        try { if (origin) claimed = new URL(origin).host; } catch { /* keeps "unreadable" */ }
+        return { action: 'block', status: 403, class: 'bad_origin', rule: 'origin', severity: 'medium', strike: true, detail: { origin: claimed, agent: agentFamily(ua) } };
+      }
     }
   }
   return { action: 'allow' };
+}
+
+/** A coarse description of who is asking, kept with a refused request so patterns can be told apart. It is a family
+ *  name, never the User-Agent text itself. */
+export function agentFamily(ua = '') {
+  if (!ua) return 'none';
+  if (/googlebot|google-inspectiontool|adsbot-google|googleother/i.test(ua)) return 'googlebot';
+  if (/bingbot|bingpreview/i.test(ua)) return 'bingbot';
+  if (/headlesschrome|phantomjs|puppeteer|playwright|selenium/i.test(ua)) return 'headless';
+  if (/bot|crawl|spider|slurp|facebookexternalhit|preview|scan|monitor|fetch/i.test(ua)) return 'bot';
+  if (/^(curl|wget|python|go-http|java|node|axios|okhttp|libwww)/i.test(ua)) return 'script';
+  return 'browser';
 }
 
 /** Exposed so tests can check the lists without reaching into the module. */

@@ -112,7 +112,8 @@ export default function AdminSecurity() {
                   <h4>Check first</h4><ol>{(i.diagnosis?.firstChecks ?? []).map((x: string) => <li key={x}>{x}</li>)}</ol>
                   <h4>If that is wrong</h4><ul>{(i.diagnosis?.ifWrong ?? []).map((x: string) => <li key={x}>{x}</li>)}</ul>
                   <h4>The system already did</h4><ul>{(i.diagnosis?.automatic ?? []).map((x: string) => <li key={x}>{x}</li>)}</ul>
-                  {i.diagnosis?.runbook && <p><a href={i.diagnosis.runbook}>Open the runbook</a></p>}
+                  {/* Only a web address becomes a link: this text comes from the database, and a "javascript:" one must not. */}
+                  {/^https:\/\//i.test(i.diagnosis?.runbook ?? '') && <p><a href={i.diagnosis.runbook}>Open the runbook</a></p>}
                 </details>
                 {i.note && <p style={{ margin: 'var(--sp-2) 0 0' }}><em>Note: {i.note}</em></p>}
                 {i.status !== 'resolved' && (

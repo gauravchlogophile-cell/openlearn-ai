@@ -6,8 +6,9 @@ counted as protecting the site until it is ticked here and confirmed. Do them in
 
 Take your time and do one a day if you need to. Nothing here changes how Lrnon looks or works for a learner.
 
-**Do these first.** The security test of 30 November 2026 found them missing on the live site: Always Use HTTPS and
-Minimum TLS 1.2 (step 3), and the SPF and DMARC email records (step 5). Each takes a few minutes.
+**Do these first.** The `SECURITY_SALT` secret (step 6), two-step sign-in (step 1), the SPF and DMARC email records
+(step 5), and the database changes `supabase/migrations/0020` and `0021` (Supabase, SQL Editor). Each takes a few
+minutes. Encrypted connections were switched on and confirmed from outside on 30 November 2026.
 
 ## 1. Two-step verification on every account that can change the site (IA-08)
 
@@ -27,7 +28,8 @@ In the repository, Settings:
 
 - [x] **Secret scanning** and **push protection**: confirmed on, 30 November 2026.
 - [x] **Private vulnerability reporting**: confirmed on, 30 November 2026.
-- [ ] **Code security**: switch on **Dependabot alerts** and **Dependabot security updates** (both were off).
+- [x] **Dependabot alerts**: switched on, 30 November 2026.
+- [ ] **Dependabot security updates**: leave off until the framework upgrade is merged, then switch on.
 - [ ] **Branches**: add a rule for `main`. **Branch protection**: require a pull request, require the CI checks
   (Content, Unit tests, Build) to pass, block force pushes. If you are the only person pushing, you can still approve your own
   pull request; the point is that CI must pass first.
@@ -38,7 +40,8 @@ In the repository, Settings:
 
 In the Cloudflare dashboard for lrnon.org. Static pages never reach our code, so this is the only protection they have.
 
-- [ ] **SSL/TLS**: encryption mode **Full (strict)**; Edge Certificates: Always Use HTTPS on, Minimum TLS version 1.2, Automatic HTTPS Rewrites on.
+- [x] **SSL/TLS, Edge Certificates**: Always Use HTTPS on and Minimum TLS version 1.2 (confirmed from outside, 30 November 2026).
+- [ ] **SSL/TLS**: encryption mode **Full (strict)**; Automatic HTTPS Rewrites on.
 - [ ] **Security, WAF, Managed rules**: switch on the **Cloudflare Managed Ruleset** (free) and the OWASP ruleset if offered. Start in log mode for a day if you are nervous, then block.
 - [ ] **Security, WAF, Rate limiting rules**: add a **Rate limiting rule** for the path starting with `/api/`: 60 requests per 10 seconds per IP, action Block for 10 minutes.
   If your plan allows only one rule, use this one. A second, if allowed: the whole site at 300 per minute per IP, action Managed Challenge.
@@ -57,9 +60,27 @@ In the Supabase dashboard for the project.
   Sign-in does not go through our Worker, so this is the only way to slow scripted sign-ups.
 - [ ] **Authentication, Sessions**: JWT expiry 3600 seconds or less; **refresh token** rotation on, re-use detection on; no "never expire".
 - [ ] **Authentication, Providers**: only Email, Google and GitHub are on. Confirm "Allow new users to sign up" is what you want.
-- [ ] **Database, Backups**: confirm daily backups; if your plan offers **point-in-time** recovery, switch it on.
+- [ ] **Database, Backups**: on a Pro plan, confirm daily backups and switch on **point-in-time** recovery. The Free plan has neither: see below.
 - [ ] **Settings, API**: confirm the Data API's exposed schemas are only `public`.
-- [ ] Run **Advisors** (security) after any database change. The expected warnings are listed in `docs/security/README.md`.
+- [ ] Run **Advisors** (security) after any database change. The warnings that remain are explained in `docs/security/database-advisors.md`.
+
+**The Free plan (since the project moved to a Free organisation, December 2026)**
+
+- [ ] **Take a copy of the data weekly, and before any database change.** The Free plan has no automatic backups, so nothing
+  can be restored unless you hold a copy. Copy the `service_role` key from the Supabase dashboard (Project settings,
+  API keys), then in PowerShell from the repository folder:
+  ```powershell
+  $env:SUPABASE_SERVICE_ROLE_KEY = (Get-Clipboard)
+  node scripts/backup-supabase.mjs
+  ```
+  It saves every table and every account as files in `lrnon-backups` in your home folder. They contain personal data:
+  keep them private. Delete copies older than a month.
+- [ ] **Keep the database active.** A Free project is paused after a week of low activity; "a few requests a day" is enough.
+  The six-hourly security watch (`.github/workflows/security-watch.yml`) asks the database a question each time, which does
+  it. GitHub switches off scheduled workflows in a repository with no activity for 60 days, so if you stop working on
+  Lrnon, open the project in the Supabase dashboard once a fortnight. If you get a "will be paused" email, visit the project.
+- [ ] **Decide about Pro.** It is the only way to get daily backups and no pausing. It is a cost decision, not a security
+  setting, so nothing here assumes either answer.
 
 ## 5. Domain and email protection (NE-10, NE-12, T14)
 
@@ -70,7 +91,7 @@ At the registrar and in Cloudflare DNS:
 - [ ] A **CAA** record allowing only the certificate authorities Cloudflare uses.
 - [ ] **Email forgery protection (NE-12).** In Cloudflare, DNS, add two TXT records. DKIM is already published.
   - Name `@`, content `v=spf1 include:_spf.google.com ~all` (if any other service sends mail as @lrnon.org, add its include before `~all`).
-  - Name `_dmarc`, content `v=DMARC1; p=none; rua=mailto:lrnon.org@gmail.com` (**DMARC**). After two weeks of reports showing only your own mail, change `p=none` to `p=quarantine`, and later `p=reject`.
+  - Name `_dmarc`, content `v=DMARC1; p=none; rua=mailto:dmarc@lrnon.org` (**DMARC**). The report address must be on lrnon.org itself: receivers do not send reports to an address on another domain (such as gmail.com) unless that domain agrees, and Gmail does not. Create `dmarc@lrnon.org` as an alias in Google Workspace first, or use any mailbox you read on lrnon.org. After two weeks of reports showing only your own mail, change `p=none` to `p=quarantine`, and later `p=reject`.
 - [ ] Remove any DNS record you do not recognise.
 
 ## 6. Secrets the Worker should have (DP-02, MR-04, MR-05)
