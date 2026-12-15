@@ -309,3 +309,33 @@ console.log('reader preferences: all assertions passed ✓');
   }
 }
 console.log('Sky assessment guard: all assertions passed ✓');
+
+// --- the database accepts exactly what the site awards (migration 0021) ---
+{
+  const core = await import('../src/lib/progress-core.js');
+  const fs = await import('node:fs');
+  const sql = fs.readFileSync(new URL('../supabase/migrations/0021_signed_in_limits.sql', import.meta.url), 'utf8');
+  const rules = Object.fromEntries([...sql.matchAll(/\('([a-z_]+)',\s+(\d+), '([^']+)'\)/g)].map((m) => [m[1], { points: Number(m[2]), shape: new RegExp(m[3]) }]));
+  assert.deepEqual(Object.fromEntries(Object.entries(rules).map(([k, v]) => [k, v.points])), {
+    lesson_complete: core.XP_LESSON_COMPLETE, module_quiz_pass: core.XP_MODULE_QUIZ, review_session: core.XP_REVIEW_SESSION,
+    quick_quiz: core.XP_QUICK_QUIZ, bonus_star: core.XP_BONUS_STAR,
+  }, 'every reason and amount the site awards is what the database accepts');
+  const now = new Date('2026-11-30T12:00:00');
+  let st = core.completeLesson(core.emptyState(), 'explorer/e1/l1-ai-in-your-daily-life', 'h', 'd1', now);
+  st = core.recordQuizPass(st, 'p11', 5, 'd2', now);
+  st = core.recordReviewSession(st, 'd3', now);
+  st = core.recordQuickQuiz(st, 'd4', now);
+  st = core.recordBonusStar(st, 'd5', now);
+  assert.equal(st.events.length, 5);
+  for (const e of st.events) assert.ok(rules[e.reason].shape.test(e.ref), `the database accepts the reference the site sends for ${e.reason}: ${e.ref}`);
+  const lessons = ['explorer', 'practitioner'].flatMap((track) => fs.readdirSync(new URL(`../content/${track}`, import.meta.url), { recursive: true })
+    .map((p) => String(p).split('\\').join('/')).filter((p) => /\.mdx?$/.test(p)).map((p) => `${track}/${p.replace(/\.mdx?$/, '')}`));
+  assert.ok(lessons.length > 100);
+  for (const slug of lessons) assert.ok(rules.lesson_complete.shape.test(slug), `the database accepts lesson ${slug}`);
+  const modules = JSON.parse(fs.readFileSync(new URL('../content/modules.json', import.meta.url), 'utf8'));
+  const ids = (Array.isArray(modules) ? modules : modules.modules ?? Object.values(modules)).map((m) => m.id);
+  for (const id of ids) assert.ok(rules.module_quiz_pass.shape.test(id), `the database accepts module ${id}`);
+  const ceiling = Number(sql.match(/> (\d+) then raise exception 'award: daily limit/)[1]);
+  assert.ok(lessons.length * core.XP_LESSON_COMPLETE + ids.length * core.XP_MODULE_QUIZ < ceiling, 'the whole library can be brought across in one day');
+  console.log('points rules match the database: all assertions passed ✓');
+}

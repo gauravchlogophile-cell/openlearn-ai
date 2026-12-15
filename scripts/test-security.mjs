@@ -66,6 +66,9 @@ const req = (method, path, { ua = UA, origin, host = 'lrnon.org', len } = {}) =>
 
   check('an unexpected method is refused', ['PUT', 'DELETE', 'PATCH', 'TRACE', 'CONNECT'].every((m) => inspect(req(m, '/api/hit', { origin: 'https://lrnon.org' })).status === 405));
   check('an overlong URL is refused', inspect(req('GET', '/x?' + 'a'.repeat(2100))).status === 414);
+  const foreign = inspect(req('POST', '/api/hit', { origin: 'https://evil.example', ua: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }));
+  check('a refused cross-site request records the site it claimed and the kind of client, not an address', foreign.class === 'bad_origin' && foreign.detail?.origin === 'evil.example' && foreign.detail?.agent === 'googlebot' && !JSON.stringify(foreign.detail).includes('Mozilla'));
+  check('a request with no Origin says so', inspect(req('POST', '/api/hit', { ua: UA })).detail?.origin === 'none');
   check('an oversize body is refused per route', inspect(req('POST', '/api/hit', { origin: 'https://lrnon.org', len: BODY_LIMITS.hit + 1 })).status === 413 && inspect(req('POST', '/api/sky', { origin: 'https://lrnon.org', len: BODY_LIMITS.sky + 1 })).status === 413);
   check('a POST with no Origin is refused', inspect(req('POST', '/api/hit', { len: 50 })).class === 'bad_origin');
   check('a POST from another origin is refused', inspect(req('POST', '/api/sky', { origin: 'https://evil.example', len: 50 })).class === 'bad_origin');

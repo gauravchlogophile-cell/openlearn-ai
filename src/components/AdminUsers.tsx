@@ -135,7 +135,7 @@ export default function AdminUsers() {
   const td: React.CSSProperties = { padding: 'var(--sp-2) var(--sp-3)', borderTop: '1px solid var(--c-border)', verticalAlign: 'top' };
 
   return (
-    <div style={{ display: 'grid', gap: 'var(--sp-4)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--sp-4)' }}>
       <div role="tablist" aria-label="User management" style={{ display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
         {tabBtn('users', 'Users')}{tabBtn('volunteers', 'Volunteers')}{tabBtn('signins', 'Sign-ins')}{tabBtn('activity', 'Activity log')}
       </div>
@@ -202,10 +202,11 @@ export default function AdminUsers() {
                   <li key={r.role}>{(ROLE_INFO as any)[r.role]?.name ?? r.role} for {r.function ?? 'unspecified'}, until {fmt(r.expires_at)}{' '}
                     <button type="button" className="btn btn--ghost" style={{ minHeight: 32, padding: '0 var(--sp-3)' }} disabled={busy} onClick={() => endRole(open!, r.role)}>End</button></li>))}</ul>
               )}
-              <div className="card" style={{ display: 'grid', gap: 'var(--sp-2)' }}>
+              {/* minmax(0, 1fr): a select is as wide as its longest option, which would push a phone sideways. */}
+              <div className="card" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--sp-2)' }}>
                 <strong>Give a volunteer role</strong>
                 <label htmlFor="vol-role">Role</label>
-                <select id="vol-role" value={vRole} onChange={(e) => setVRole(e.target.value)} style={field}>
+                <select id="vol-role" value={vRole} onChange={(e) => setVRole(e.target.value)} style={{ ...field, width: '100%', minWidth: 0 }}>
                   {VOLUNTEER_ROLES.map((r: string) => <option key={r} value={r}>{(ROLE_INFO as any)[r].name}: {(ROLE_INFO as any)[r].short}</option>)}
                 </select>
                 <label htmlFor="vol-fn">What will they do? (required)</label>
