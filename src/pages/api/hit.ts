@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
+import { workerEnv } from '../../lib/worker-env';
 
 export const prerender = false;
 
@@ -29,12 +30,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   /* Answer first, count afterwards. The count is a database round trip and a cold
      Worker start, which took over a second; nothing about the page depends on it,
      so the response is sent at once and the write finishes behind it. */
-  const ctx = (locals as any)?.runtime?.ctx;
+  const ctx = (locals as any)?.cfContext;
   let work: Promise<unknown> = Promise.resolve();
   try {
     if (request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1') return done();
 
-    const env = (locals as any)?.runtime?.env;
+    const env = await workerEnv();
     const url = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
     const key = env?.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) return done();                       // not configured: count nothing, say nothing

@@ -1522,15 +1522,19 @@
       "title": "Framework kept on a supported, patched version",
       "kind": "preventive",
       "layer": "application",
-      "status": "partial",
+      "status": "implemented",
       "what": "The web framework and its Cloudflare adapter upgraded when advisories require it.",
       "evidence": [
         {
           "file": "package.json",
-          "pattern": "\"astro\": \"\\^5"
+          "pattern": "\"astro\": \"\\^7"
+        },
+        {
+          "file": "package.json",
+          "pattern": "\"@astrojs/cloudflare\": \"\\^14"
         }
       ],
-      "note": "On 30 November 2026 the safe updates were applied (21 advisories down to 11). The rest need the Astro 5 to 7 upgrade. The affected features are not used (define:vars, server islands, spread attributes), and the image and server-island routes are shut; build tools account for the others.",
+      "note": "On 30 November 2026 the framework was upgraded from Astro 5 to 7 (Cloudflare adapter 12 to 14), and npm audit reported no known advisories that day, down from 11. The image and server-island routes stay shut. New advisories are found by the scheduled audit (SC-02).",
       "maps": {
         "owasp": "A06",
         "nist": "ID.RA",

@@ -5,6 +5,7 @@ import { clientKey, createBuffer } from './lib/security/events.js';
 import { policyNameFor, canonicalPath, LOCKDOWN_ALLOWS, RATE_POLICIES, BODY_LIMITS } from './lib/security/policy.js';
 import { bodyExceeds } from './lib/security/body.js';
 import { currentMode, flush } from './lib/security/runtime';
+import { workerEnv } from './lib/worker-env';
 
 /** The front door for everything that is not a static file.
  *
@@ -41,9 +42,8 @@ function harden(res: Response, isApi: boolean): Response {
 export const onRequest = defineMiddleware(async (context, next) => {
   if (context.isPrerendered) return next();
   const { request, locals } = context;
-  const rt = (locals as any)?.runtime;
-  const env = rt?.env;
-  const ctx = rt?.ctx;
+  const env = await workerEnv();
+  const ctx = (locals as any)?.cfContext;
   const url = new URL(request.url);
   const pathname = url.pathname;
   /* Which route is this really? What the router matched is the truth; the canonical path covers anything

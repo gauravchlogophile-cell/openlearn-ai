@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Emits dist/content-manifest.json — lesson counts + content hashes per module.
+/** Emits dist/client/content-manifest.json — lesson counts + content hashes per module.
  *  CI publishes this to the content_manifest table on deploy (release-blocking). */
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -32,7 +32,7 @@ const manifest = {
     ...m, lessonCount: m.lessons.length,
   })),
 };
-mkdirSync(join(ROOT, 'dist'), { recursive: true });
-writeFileSync(join(ROOT, 'dist/content-manifest.json'), JSON.stringify(manifest, null, 2));
+mkdirSync(join(ROOT, 'dist/client'), { recursive: true });
+writeFileSync(join(ROOT, 'dist/client/content-manifest.json'), JSON.stringify(manifest, null, 2));
 console.log(`Manifest: ${manifest.modules.length} module(s), ` +
   manifest.modules.map(m => `${m.track}/${m.module}=${m.lessonCount}`).join(', '));

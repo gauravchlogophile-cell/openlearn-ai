@@ -1,5 +1,6 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 /** Universal lesson anatomy — Phase 3 §6. The Zod schema IS the contract;
  *  scripts/validate-content.mjs enforces the same rules dependency-free in CI. */
@@ -20,7 +21,7 @@ const lessons = defineCollection({
      *  and watched weekly by scripts/check-sources.mjs. */
     sources: z.array(z.object({
       label: z.string(),
-      url: z.string().url(),
+      url: z.url(),
       retrieved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       kind: z.enum(['official', 'secondary']).default('official'),
     })).default([]),

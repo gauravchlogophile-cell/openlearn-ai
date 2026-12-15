@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
+import { workerEnv } from '../../lib/worker-env';
 
 export const prerender = false;
 
@@ -25,8 +26,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any)?.runtime?.env;
+export const POST: APIRoute = async ({ request }) => {
+  const env = await workerEnv();
   const url = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
   const anon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
   const service = env?.SUPABASE_SERVICE_ROLE_KEY;

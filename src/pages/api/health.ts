@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { configReport, currentMode, databaseAnswers } from '../../lib/security/runtime';
+import { workerEnv } from '../../lib/worker-env';
 
 export const prerender = false;
 
@@ -14,8 +15,8 @@ export const prerender = false;
  * returns more than "ok" or "degraded" to a caller who is not looking at the detail, and is
  * rate-limited by the same middleware as everything else.
  */
-export const GET: APIRoute = async ({ locals, request }) => {
-  const env = (locals as any)?.runtime?.env ?? {};
+export const GET: APIRoute = async ({ request }) => {
+  const env = await workerEnv();
   const cfg = configReport(env);
   let db = 'unknown';
   let securityMode = 'unknown';
