@@ -78,7 +78,7 @@ jobs:
         id: compose
         run: node scripts/compose-freshness-report.mjs
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: content-audit
           path: |
