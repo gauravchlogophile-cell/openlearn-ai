@@ -32,5 +32,8 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "wrangler": "^4.169.1"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
   }
 }
